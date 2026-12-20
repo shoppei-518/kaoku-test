@@ -66,6 +66,23 @@ table.locnav td.ctr { text-align: center; font-size: 13px; color: #4a5658; width
 .btn.loc { border-width: 2px; font-weight: bold; }
 .flow-ov ol { margin: 6px 0 4px 22px; padding: 0; }
 .flow-ov li { margin: 4px 0; }
+/* 使い方（2026-12-20。SPEC 第 4 章）：章の見出しを押すと開く */
+#tab-help .hsec { border-top: 1px solid #e1e7e7; }
+#tab-help .hsec.first { border-top: 0; }
+#tab-help .hhd { display: block; width: 100%; text-align: left; background: #fff; border: 0; padding: 11px 2px; font-size: 15px; font-weight: bold; color: #24505c; cursor: pointer; }
+#tab-help .hsec.on .hhd { color: #1b3d46; }
+#tab-help .hmk { display: inline-block; width: 1.4em; font-size: 11px; color: #7a9599; }
+#tab-help .hbody { padding: 0 2px 12px; font-size: 14px; line-height: 1.6; color: #2b3a3c; }
+#tab-help .hbody p { margin: 6px 0; }
+#tab-help .hbody ol, #tab-help .hbody ul { margin: 6px 0; padding-left: 22px; }
+#tab-help .hbody li { margin: 3px 0; }
+#tab-help .hbody h4 { font-size: 14px; margin: 14px 0 4px; color: #24505c; }
+#tab-help .hdev { margin: 8px 0; padding: 6px 10px 4px; background: #f3f6f6; border-left: 3px solid #a7c0c4; border-radius: 3px; }
+#tab-help .hdev .hdn { font-size: 13px; font-weight: bold; color: #24505c; }
+#tab-help .hdev.mine { border-left-color: #24505c; }
+#tab-help .hbody table.lst { font-size: 13px; margin: 6px 0; }
+#tab-help .hgo { margin: 10px 0 2px; }
+#tab-help .hall .btn { margin: 4px 6px 0 0; }
 #banner > div { margin: 10px auto 0; max-width: 956px; padding: 8px 12px; border: 1px solid; border-radius: 5px; font-size: 14px; overflow: hidden; }
 #banner .bclose { float: right; margin: -1px 0 0 8px; padding: 0 6px; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1.2; cursor: pointer; opacity: 0.7; }
 #banner .bclose:hover { opacity: 1; }
@@ -236,6 +253,7 @@ table.lst tr.ops .btn.gap { margin-left: 16px; }
 .ed-panel table { width: 100%; border-collapse: collapse; margin-top: 4px; }
 .ed-panel td { padding: 5px 2px; vertical-align: middle; border-top: 1px solid #3a474b; }
 .ed-panel td:first-child { width: 34%; color: #cfdadc; }
+.ed-panel tr.on td { background: #3d5157; color: #fff; }
 
 /* 印刷用の報告書 */
 .report .page { background: #fff; max-width: 186mm; margin: 0 auto 16px; padding: 10mm 12mm; box-shadow: 0 1px 4px rgba(0,0,0,0.2); color: #111; font-size: 10.5pt; }
@@ -357,13 +375,14 @@ table.pl-prop input.wide { width: 100%; }
   #saveState { display: table; margin: 3px 0 0; }
   #saveState:empty { display: none; }
 }
-/* ステップは 1 行に並べると幅 900px 近く要る。それより狭いときは 4 つずつ 2 段にして、どのステップも隠れないようにする
-   （以前は 601〜899px で横にスクロールし、iPad の縦向き・iPhone の横向きなどで後ろのステップ、今のステップによっては前の「間取り」まで隠れていた） */
-@media (max-width: 899px) {
+/* ステップは 1 行に並べると幅 970px 近く要る（2026-12-20 に「使い方」を足して 900px から広がった）。それより狭いときは 4 つずつ 2 段にして、どのステップも隠れないようにする
+   （以前は 601〜899px で横にスクロールし、iPad の縦向き・iPhone の横向きなどで後ろのステップ、今のステップによっては前の「間取り」まで隠れていた）。
+   2 段のときは、「使い方」と「設定」が 2 段目の最後の 1 つ分を半分ずつ使う */
+@media (max-width: 979px) {
   #tabs { white-space: normal; overflow-x: visible; text-align: center; padding: 5px 2px 4px; font-size: 0; }
   #tabs .sarrow { display: none; }
   #tabs button { width: 24%; margin: 1px 0.5%; padding: 4px 1px 5px; font-size: 13px; border-radius: 5px; }
-  #tabs button.aside { width: 24%; margin-left: 0.5%; border-left: 0; border-radius: 5px; padding-top: 4px; }
+  #tabs button.aside { width: 11.4%; margin-left: 0.5%; border-left: 0; border-radius: 5px; padding-top: 4px; }
 }
 @media (max-width: 600px) {
   #top { padding: 8px 10px; }
@@ -404,6 +423,7 @@ table.pl-prop input.wide { width: 100%; }
   <button type="button" data-tab="judge"><span class="sn">5</span><span class="sl">提案を選ぶ</span><span class="ss" id="ss-judge"></span></button><span class="sarrow">›</span>
   <button type="button" data-tab="report"><span class="sn">6</span><span class="sl">報告書</span><span class="ss" id="ss-report"></span></button><span class="sarrow">›</span>
   <button type="button" data-tab="print"><span class="sn">7</span><span class="sl">ほかの書類</span><span class="ss" id="ss-print"></span></button>
+  <button type="button" data-tab="help" class="aside"><span class="sl">使い方</span></button>
   <button type="button" data-tab="settings" class="aside"><span class="sl">設定</span></button>
 </nav>
 <div id="banner"><div class="warn" id="noJsWarn"><b>この開き方ではボタン・タブが動きません：</b>iPhone / iPad の「ファイル」アプリで HTML を直接タップするとプレビュー専用画面（QuickLook）となり JavaScript が制限されます。<br>院内サーバー・共有リンク・ローカル配信 URL 等から <b>Safari で直接開いて</b>（または「ホーム画面に追加」して）お使いください。</div></div>
@@ -419,6 +439,7 @@ table.pl-prop input.wide { width: 100%; }
     <div class="card no-print" id="printCtl"></div>
     <div id="report" class="report"></div>
   </section>
+  <section class="tabsec" id="tab-help"></section>
   <section class="tabsec" id="tab-settings"></section>
   <div id="stepnav" class="no-print"></div>
 </main>
@@ -1305,7 +1326,7 @@ table.pl-prop input.wide { width: 100%; }
     tab: 'list', curLoc: 'entrance', dirty: false, saveTimer: null, lastSaved: null, howOpen: {},
     pending: null, busy: false, report: 'cm', reportPhotos: true,
     rev: 0, saveErr: false, unsaved: {},
-    judgeFilter: 'all', showFlowOv: null
+    judgeFilter: 'all', showFlowOv: null, helpOpen: {}
   };
 
   /* ==========================================================
@@ -1705,12 +1726,23 @@ table.pl-prop input.wide { width: 100%; }
     if (a.t === 'est') { var e = estLen(p, a); return e == null ? '推定（基準なし）' : '推定 ' + fmtNum(e) + 'cm'; }
     return a.label || '';
   }
-  function drawLabel(ctx, text, x, y, u, W, H) {
-    if (!text) return;
+  // ラベルの真ん中の位置（SPEC 7.1）。描くときと、押した書き込みを探すとき（edDist）で同じものを使う
+  function labelPos(a, W, H, u) {
+    var x1 = a.x1 * W, y1 = a.y1 * H, x2 = a.x2 * W, y2 = a.y2 * H, off = 34 * u;
+    if (a.t === 'text') return { x: x1, y: y1 };
+    if (a.t === 'arrow') return { x: x1, y: y1 - off * 0.6 };
+    if (a.t === 'circle') return { x: (x1 + x2) / 2, y: Math.min(y1, y2) - off * 0.6 };
+    return { x: (x1 + x2) / 2 + off, y: (y1 + y2) / 2 - off };
+  }
+  function labelBox(ctx, text, x, y, u, W, H) {
     var fs = Math.round(26 * u);
     ctx.font = 'bold ' + fs + 'px sans-serif';
-    var tw = ctx.measureText(text).width, padX = 8 * u, bw = tw + padX * 2, bh = fs * 1.35;
-    var bx = Math.max(2, Math.min(W - bw - 2, x - bw / 2)), by = Math.max(2, Math.min(H - bh - 2, y - bh / 2));
+    var padX = 8 * u, bw = ctx.measureText(text).width + padX * 2, bh = fs * 1.35;
+    return { x: Math.max(2, Math.min(W - bw - 2, x - bw / 2)), y: Math.max(2, Math.min(H - bh - 2, y - bh / 2)), w: bw, h: bh, padX: padX };
+  }
+  function drawLabel(ctx, text, at, u, W, H) {
+    if (!text) return;
+    var b = labelBox(ctx, text, at.x, at.y, u, W, H), bx = b.x, by = b.y, bw = b.w, bh = b.h, padX = b.padX;
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(bx, by, bw, bh);
     ctx.lineWidth = Math.max(1, 1.5 * u); ctx.strokeStyle = '#111'; ctx.strokeRect(bx, by, bw, bh);
@@ -1733,16 +1765,15 @@ table.pl-prop input.wide { width: 100%; }
     strokeLine(ctx, x2 - nx, y2 - ny, x2 + nx, y2 + ny, color, lw, 3, null);
   }
   function drawAnn(ctx, p, a, W, H, u) {
-    var x1 = a.x1 * W, y1 = a.y1 * H, x2 = a.x2 * W, y2 = a.y2 * H, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lab = annLabel(p, a);
-    var off = 34 * u;
+    var x1 = a.x1 * W, y1 = a.y1 * H, x2 = a.x2 * W, y2 = a.y2 * H, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lab = annLabel(p, a), at = labelPos(a, W, H, u);
     if (a.t === 'dim' || a.t === 'ref' || a.t === 'est') {
       var col = a.t === 'dim' ? '#ffd400' : (a.t === 'ref' ? '#22c55e' : '#e879f9');
       strokeLine(ctx, x1, y1, x2, y2, col, 4 * u, 4 * u, a.t === 'est' ? [12 * u, 7 * u] : null);
       ticks(ctx, x1, y1, x2, y2, 14 * u, col, 4 * u);
-      drawLabel(ctx, lab, mx + off, my - off, u, W, H);
+      drawLabel(ctx, lab, at, u, W, H);
     } else if (a.t === 'rail' || a.t === 'railEx') {
       strokeLine(ctx, x1, y1, x2, y2, a.t === 'rail' ? '#fb923c' : '#3b82f6', 10 * u, 4 * u, a.t === 'rail' ? [20 * u, 12 * u] : null);
-      drawLabel(ctx, lab, mx + off, my - off, u, W, H);
+      drawLabel(ctx, lab, at, u, W, H);
     } else if (a.t === 'arrow') {
       strokeLine(ctx, x1, y1, x2, y2, '#ef4444', 6 * u, 4 * u, null);
       var ang = Math.atan2(y2 - y1, x2 - x1), hl = 26 * u;
@@ -1752,17 +1783,17 @@ table.pl-prop input.wide { width: 100%; }
       ctx.lineTo(x2 - hl * Math.cos(ang - 0.45), y2 - hl * Math.sin(ang - 0.45));
       ctx.lineTo(x2 - hl * Math.cos(ang + 0.45), y2 - hl * Math.sin(ang + 0.45));
       ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-      if (lab) drawLabel(ctx, lab, x1, y1 - off * 0.6, u, W, H);
+      drawLabel(ctx, lab, at, u, W, H);
     } else if (a.t === 'circle') {
       var cx = mx, cy = my, rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
       if (rx < 2 || ry < 2) return;
       ctx.save(); ctx.beginPath(); ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.restore();
       ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 10 * u; ctx.stroke(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6 * u; ctx.stroke(); ctx.restore();
-      if (lab) drawLabel(ctx, lab, cx, Math.min(y1, y2) - off * 0.6, u, W, H);
+      drawLabel(ctx, lab, at, u, W, H);
     } else if (a.t === 'mask') {
       ctx.save(); ctx.fillStyle = '#111'; ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); ctx.restore();
     } else if (a.t === 'text') {
-      drawLabel(ctx, lab, x1, y1, u, W, H);
+      drawLabel(ctx, lab, at, u, W, H);
     }
   }
   function drawStamp(ctx, text, W, H, u) {
@@ -1824,7 +1855,7 @@ table.pl-prop input.wide { width: 100%; }
   function showTab(name) {
     S.tab = name; lsSet('kaoku_tab', name);
     restoreTitle();
-    var secs = ['list', 'person', 'loc', 'plan', 'judge', 'report', 'print', 'settings'], i;
+    var secs = ['list', 'person', 'loc', 'plan', 'judge', 'report', 'print', 'help', 'settings'], i;
     PE.drag = null;
     for (i = 0; i < secs.length; i++) $('tab-' + secs[i]).style.display = secs[i] === name ? 'block' : 'none';
     renderTab();
@@ -1841,6 +1872,7 @@ table.pl-prop input.wide { width: 100%; }
     else if (S.tab === 'judge') renderJudge();
     else if (S.tab === 'report') renderReport();
     else if (S.tab === 'print') renderPrint();
+    else if (S.tab === 'help') renderHelp();
     else if (S.tab === 'settings') renderSettings();
   }
 
@@ -1922,7 +1954,7 @@ table.pl-prop input.wide { width: 100%; }
     for (i = 0; i < btns.length; i++) {
       t = btns[i].getAttribute('data-tab');
       info = STEP_INDEX.hasOwnProperty(t) ? stepInfo(t) : null;
-      cls = t === 'settings' ? 'aside' : 'step';
+      cls = t === 'settings' || t === 'help' ? 'aside' : 'step';
       if (t === S.tab) cls += ' on';
       if (info && info.cls) cls += ' st-' + info.cls;
       btns[i].className = cls;
@@ -2747,11 +2779,11 @@ table.pl-prop input.wide { width: 100%; }
     if (kind === 'その他') return trim(free);
     return kind + '（計画）';
   }
-  var E = { p: null, tool: 'dim', field: '', railKind: '手すり', railFree: '', railExKind: '既存の手すり', arrowLabel: '', drag: null, W: 0, H: 0 };
+  var E = { p: null, tool: 'dim', field: '', railKind: '手すり', railFree: '', railExKind: '既存の手すり', arrowLabel: '', drag: null, sel: null, moves: [], W: 0, H: 0 };
   function openEditor(pid, opt) {
     var p = findPhoto(pid);
     if (!p) return;
-    E.p = p; E.tool = (opt && opt.tool) || 'dim'; E.drag = null;
+    E.p = p; E.tool = (opt && opt.tool) || 'dim'; E.drag = null; E.sel = null; E.moves = [];
     var mf = measureFieldsC(S.cur, p.loc), pf = p.field ? fieldDefC(S.cur, p.loc, p.field) : null;
     E.field = (pf && pf.type === 'cm') ? p.field : (mf.length ? mf[0].k : '__free');
     ensureImages([p], function () {
@@ -2762,17 +2794,20 @@ table.pl-prop input.wide { width: 100%; }
     });
   }
   function closeEditor() {
+    edCancel();
     $('editor').style.display = 'none';
     document.body.className = document.body.className.replace(/\s*modal-open/g, '');
-    E.p = null; E.drag = null;
+    E.p = null; E.drag = null; E.sel = null; E.moves = [];
     renderTab();
   }
   function renderEditor() {
     var p = E.p, d = locDef(p.loc), h = '', i;
     $('edTitle').innerHTML = esc(d.name + 'の写真への書き込み');
+    h = '<button type="button" data-tool="sel"' + (E.tool === 'sel' ? ' class="on"' : '') + '>選ぶ・動かす</button>';
     for (i = 0; i < TOOLS.length; i++) h += '<button type="button" data-tool="' + TOOLS[i].t + '"' + (E.tool === TOOLS[i].t ? ' class="on"' : '') + '><span class="tsw" style="background:' + TOOLS[i].col + '"></span>' + esc(TOOLS[i].name) + '</button>';
     $('edTools').innerHTML = h;
-    $('edUndo').disabled = !p.ann.length;
+    $('edCanvas').style.cursor = E.tool === 'sel' ? 'pointer' : '';
+    edUndoState();
     renderEdOpts();
     sizeEdCanvas();
     redrawEd();
@@ -2788,7 +2823,10 @@ table.pl-prop input.wide { width: 100%; }
   }
   function renderEdOpts() {
     var p = E.p, h = '', hint = '', troch = num(S.cur.person.troch);
-    if (E.tool === 'dim') {
+    if (E.tool === 'sel') {
+      // 選んだものの名前はここに出さない（写真の上の高さが変わると、押した写真が動く）。写真の下の知らせと一覧に出す
+      hint = '直したい書き込みを押して選びます。端の丸い印をなぞると端だけ、線や文字の上をなぞると全体が動きます（丸・塗りつぶしは四隅で大きさが変わります）。';
+    } else if (E.tool === 'dim') {
       h = '連動する計測項目 <select data-ed="field">' + optionsHtml(fieldOptions(p.loc, true, false), E.field) + '</select>';
       if (E.field && E.field !== '__free') {
         var L = S.cur.locs[p.loc];
@@ -2829,7 +2867,7 @@ table.pl-prop input.wide { width: 100%; }
   }
   function tempAnn() {
     var d = E.drag;
-    if (!d) return null;
+    if (!d || E.tool === 'sel') return null;
     var a = { t: E.tool, x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2 };
     if (E.tool === 'dim') { if (E.field && E.field !== '__free') a.field = E.field; else a.label = '寸法'; }
     if (E.tool === 'rail') a.label = railLabelOf('rail', E.railKind, E.railFree);
@@ -2841,7 +2879,8 @@ table.pl-prop input.wide { width: 100%; }
     if (!E.p) return;
     var ctx = $('edCanvas').getContext('2d');
     drawComposite(ctx, E.p, E.W, E.H, tempAnn());
-    if (E.drag && E.tool !== 'text') {
+    if (E.tool === 'sel') drawEdSel(ctx);
+    else if (E.drag && E.tool !== 'text') {
       var gx1 = E.drag.x1 * E.W, gy1 = E.drag.y1 * E.H, gx2 = E.drag.x2 * E.W, gy2 = E.drag.y2 * E.H;
       var gr = Math.max(7, Math.round(E.W / 120));
       ctx.save();
@@ -2863,12 +2902,13 @@ table.pl-prop input.wide { width: 100%; }
     var p = E.p, h = '<b>書き込み（' + p.ann.length + '）</b>';
     if (p.ann.length === 0) h += '<div class="hint" style="color:#cfdadc;">まだありません。上の道具を選んで、写真をなぞってください。</div>';
     else {
-      h += '<table>';
+      h += '<div class="hint" style="color:#cfdadc;">位置がずれたときは「選ぶ」を押すと、写真の上で動かせます。</div><table>';
       for (var i = 0; i < p.ann.length; i++) {
         var a = p.ann[i], fd = a.field ? fieldDef(p.loc, a.field) : null, desc = annLabel(p, a);
         if (!desc && (a.t === 'rail' || a.t === 'railEx')) desc = RAIL_NOTEXT;
         if (a.t === 'est' && fd) desc += '（→' + fd.label + 'に反映）';
-        h += '<tr><td>' + (i + 1) + '. ' + esc(TOOL_NAME[a.t]) + '</td><td>' + esc(desc) + ' <button type="button" class="btn mini warn" data-adel="' + i + '">削除</button></td></tr>';
+        h += '<tr' + (E.sel === a ? ' class="on"' : '') + '><td>' + (i + 1) + '. ' + esc(TOOL_NAME[a.t]) + '</td><td>' + esc(desc) + ' ' +
+          (edMovable(a) ? '<button type="button" class="btn mini" data-asel="' + i + '">選ぶ</button> ' : '') + '<button type="button" class="btn mini warn" data-adel="' + i + '">削除</button></td></tr>';
       }
       h += '</table>';
     }
@@ -2898,23 +2938,173 @@ table.pl-prop input.wide { width: 100%; }
   function edDown(ev) {
     if (!E.p) return;
     var pt = edPoint(ev);
-    E.drag = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+    if (E.tool === 'sel') {
+      if (ev.isPrimary === false) return; // 2 本目の指では選ばない
+      edSelDown(pt, ev.pointerId);
+    } else E.drag = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
     if (ev.pointerId != null && $('edCanvas').setPointerCapture) { try { $('edCanvas').setPointerCapture(ev.pointerId); } catch (e) {} }
     if (ev.preventDefault) ev.preventDefault();
     redrawEd();
   }
   function edMove(ev) {
-    if (!E.drag) return;
+    if (!E.drag || edOther(ev)) return;
     var pt = edPoint(ev);
-    E.drag.x2 = pt.x; E.drag.y2 = pt.y;
+    if (E.tool === 'sel') edSelMove(pt);
+    else { E.drag.x2 = pt.x; E.drag.y2 = pt.y; }
     if (ev.preventDefault) ev.preventDefault();
     redrawEd();
   }
   function edUp(ev) {
-    if (!E.drag) return;
+    if (!E.drag || edOther(ev)) return;
     if (ev && ev.preventDefault) ev.preventDefault();
     var d = E.drag; E.drag = null;
-    finishShape(d);
+    if (E.tool === 'sel') edSelUp(d);
+    else finishShape(d);
+  }
+
+  /* ---- 書き込みを選んで動かす（2026-12-20。SPEC 7.4） ----
+     - 押した所にいちばん近い書き込みを選ぶ（線・ラベル・丸や塗りつぶしの中）。重なっていて押しにくいときは、一覧の「選ぶ」で選ぶ
+     - なぞった分だけ動かす（指の位置に飛ばさない）。端の近くなら端だけ、ほかは全体。写真の外には出さない
+     - 以前の版の基準線・推定線は動かさない（動かすと「推定」の表示が変わるため） */
+  var ED_NEAR = 18, ED_GRIP = 24, ED_SLOP = 4, ED_MIN = 10; // 表示上の px：選べる距離、端をつかめる距離、動かし始める距離、短すぎる長さ
+  var ED_XY = ['x1', 'y1', 'x2', 'y2'];
+  function edMovable(a) { return a.t !== 'ref' && a.t !== 'est'; }
+  function edBoxed(a) { return a.t === 'circle' || a.t === 'mask'; }
+  function hyp(x, y) { return Math.sqrt(x * x + y * y); }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function edView() { var r = $('edCanvas').getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1 }; }
+  function edOther(ev) { return !!E.drag && E.drag.pid != null && !!ev && ev.pointerId != null && ev.pointerId !== E.drag.pid; }
+  function edUndoState() {
+    var b = $('edUndo'), sel = E.tool === 'sel';
+    b.innerHTML = sel ? '動かす前に戻す' : '最後の書き込みを取り消す';
+    b.disabled = sel ? !E.moves.length : !E.p.ann.length;
+  }
+  // つかめる所（x と y の持ち主の名前の組）。線は両端、丸と塗りつぶしは四隅、文字はなし
+  function edGrips(a) {
+    if (a.t === 'text') return [];
+    return edBoxed(a) ? [['x1', 'y1'], ['x2', 'y1'], ['x2', 'y2'], ['x1', 'y2']] : [['x1', 'y1'], ['x2', 'y2']];
+  }
+  function edGripAt(a, pt, r) {
+    var g = edGrips(a), w = (a.x2 - a.x1) * r.w, h = (a.y2 - a.y1) * r.h, best = null, bd = ED_GRIP, inside, size, i, d;
+    if (edBoxed(a)) {
+      size = Math.min(Math.abs(w), Math.abs(h));
+      inside = (pt.x - a.x1) * (pt.x - a.x2) < 0 && (pt.y - a.y1) * (pt.y - a.y2) < 0;
+    } else {
+      size = hyp(w, h);
+      d = size ? ((pt.x - a.x1) * r.w * w + (pt.y - a.y1) * r.h * h) / (size * size) : 0;
+      inside = d > 0 && d < 1;
+    }
+    // 短いものでも真ん中を押せば全体が動くように、内側では端の範囲を狭くする
+    if (inside) bd = Math.min(bd, size * 0.3);
+    for (i = 0; i < g.length; i++) {
+      d = hyp((pt.x - a[g[i][0]]) * r.w, (pt.y - a[g[i][1]]) * r.h);
+      if (d <= bd) { bd = d; best = g[i]; }
+    }
+    return best;
+  }
+  function boxDist(x, y, l, t, rt, b) { return hyp(Math.max(l - x, 0, x - rt), Math.max(t - y, 0, y - b)); }
+  // 押した所から書き込みまでの距離（表示上の px）。丸と塗りつぶしの中は、上に重なる線を先に選べるように少し遠い扱いにする
+  function edDist(a, pt, r) {
+    var x = pt.x * r.w, y = pt.y * r.h, x1 = a.x1 * r.w, y1 = a.y1 * r.h, x2 = a.x2 * r.w, y2 = a.y2 * r.h, d = 1e9, lab = annLabel(E.p, a), k = r.w / E.W, q, b, u;
+    if (edBoxed(a)) {
+      d = boxDist(x, y, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
+      if (d === 0) d = a.t === 'mask' ? 16 : Math.min(14, Math.abs(x - x1), Math.abs(x - x2), Math.abs(y - y1), Math.abs(y - y2));
+    } else if (a.t !== 'text') {
+      q = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+      q = q ? Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / q)) : 0;
+      d = hyp(x - x1 - q * (x2 - x1), y - y1 - q * (y2 - y1));
+    }
+    if (lab) {
+      u = Math.max(E.W, E.H) / 1000; q = labelPos(a, E.W, E.H, u);
+      b = labelBox($('edCanvas').getContext('2d'), lab, q.x, q.y, u, E.W, E.H);
+      d = Math.min(d, boxDist(x, y, b.x * k, b.y * k, (b.x + b.w) * k, (b.y + b.h) * k) + (a.t === 'text' ? 0 : 4));
+    }
+    return d;
+  }
+  function edPick(pt, r) {
+    var an = E.p.ann, best = null, bd = ED_NEAR, i, d;
+    for (i = 0; i < an.length; i++) {
+      if (!edMovable(an[i])) continue;
+      d = edDist(an[i], pt, r);
+      if (d <= bd) { bd = d; best = an[i]; } // 同じ近さなら、あとから書いた（上にある）もの
+    }
+    return best;
+  }
+  function edXY(a) { return { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2 }; }
+  function edPut(a, o) { for (var i = 0; i < 4; i++) a[ED_XY[i]] = o[ED_XY[i]]; }
+  function edSelDown(pt, pid) {
+    var r = edView(), a = E.sel;
+    if (!a || (!edGripAt(a, pt, r) && edDist(a, pt, r) > ED_NEAR)) a = edPick(pt, r);
+    E.sel = a;
+    E.drag = { sel: a, grip: a ? edGripAt(a, pt, r) : null, pt: pt, o: a ? edXY(a) : null, moved: false, pid: pid == null ? null : pid };
+  }
+  function edSelMove(pt) {
+    var d = E.drag, a = d.sel, o = d.o, r = edView(), dx = pt.x - d.pt.x, dy = pt.y - d.pt.y;
+    if (!a || (!d.moved && hyp(dx * r.w, dy * r.h) < ED_SLOP)) return;
+    d.moved = true;
+    if (d.grip) { a[d.grip[0]] = clamp01(o[d.grip[0]] + dx); a[d.grip[1]] = clamp01(o[d.grip[1]] + dy); return; }
+    dx = Math.max(-Math.min(o.x1, o.x2), Math.min(1 - Math.max(o.x1, o.x2), dx));
+    dy = Math.max(-Math.min(o.y1, o.y2), Math.min(1 - Math.max(o.y1, o.y2), dy));
+    edPut(a, { x1: o.x1 + dx, y1: o.y1 + dy, x2: o.x2 + dx, y2: o.y2 + dy });
+  }
+  function edSelUp(d) {
+    var a = d.sel, r = edView(), msg;
+    if (a && d.moved) {
+      if (a.t !== 'text' && hyp((a.x2 - a.x1) * r.w, (a.y2 - a.y1) * r.h) < ED_MIN) { edPut(a, d.o); msg = '短すぎるため、元の位置に戻しました。'; }
+      else { E.moves.push({ a: a, o: d.o }); markDirty(); msg = '動かしました：' + annDesc(E.p, a); }
+    } else {
+      // 押しただけ：選んでいるものに重なった別の書き込みも選べるように、いちばん近いものを選び直す
+      if (a) E.sel = edPick(d.pt, r) || a;
+      msg = E.sel ? '選んでいます：' + annDesc(E.p, E.sel) : E.p.ann.length ? '書き込みの上を押すと選べます。' : 'まだ書き込みがありません。上の道具で書き込んでください。';
+    }
+    edSelShow(msg);
+  }
+  function edSelShow(msg) { $('edMsg').innerHTML = esc(msg); edUndoState(); redrawEd(); renderEdList(); }
+  // 途中でやめる（着信などで指の操作が取り消された、道具を変えた、閉じた）
+  function edCancel() {
+    var d = E.drag;
+    E.drag = null;
+    if (d && d.sel && d.moved) edPut(d.sel, d.o);
+  }
+  function edUndoMove() {
+    var m = E.moves.pop();
+    if (!m) return;
+    edPut(m.a, m.o); E.sel = m.a; markDirty();
+    edSelShow('動かす前に戻しました：' + annDesc(E.p, m.a));
+  }
+  // 一覧の「選ぶ」：道具を「選ぶ・動かす」にして、写真が見える所まで戻す
+  function edSelectAt(i) {
+    var a = E.p.ann[i], ed = $('editor');
+    if (!a || !edMovable(a)) return;
+    E.tool = 'sel'; E.sel = a;
+    renderEditor();
+    $('edMsg').innerHTML = esc('選んでいます：' + annDesc(E.p, a));
+    ed.scrollTop += $('edCanvas').getBoundingClientRect().top - $('edClose').parentNode.offsetHeight - 8;
+  }
+  // 選んでいる書き込みの印（写真や印刷には入らない）
+  function drawEdSel(ctx) {
+    var a = E.sel, k = E.W / edView().w, g, i, b, u, q, lab;
+    if (!a) return;
+    function box(x, y, w, h) {
+      ctx.lineWidth = 3 * k; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeRect(x, y, w, h);
+      ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#fff'; if (ctx.setLineDash) ctx.setLineDash([6 * k, 4 * k]);
+      ctx.strokeRect(x, y, w, h); if (ctx.setLineDash) ctx.setLineDash([]);
+    }
+    ctx.save();
+    if (edBoxed(a)) box(Math.min(a.x1, a.x2) * E.W, Math.min(a.y1, a.y2) * E.H, Math.abs(a.x2 - a.x1) * E.W, Math.abs(a.y2 - a.y1) * E.H);
+    else if (a.t === 'text' && (lab = annLabel(E.p, a))) {
+      u = Math.max(E.W, E.H) / 1000; q = labelPos(a, E.W, E.H, u); b = labelBox(ctx, lab, q.x, q.y, u, E.W, E.H);
+      box(b.x - 4 * k, b.y - 4 * k, b.w + 8 * k, b.h + 8 * k);
+    }
+    g = edGrips(a);
+    for (i = 0; i < g.length; i++) {
+      q = !!E.drag && !!E.drag.grip && E.drag.grip[0] === g[i][0] && E.drag.grip[1] === g[i][1];
+      ctx.beginPath(); ctx.arc(a[g[i][0]] * E.W, a[g[i][1]] * E.H, 9 * k, 0, Math.PI * 2);
+      ctx.fillStyle = q ? 'rgba(255,212,0,0.55)' : 'rgba(255,255,255,0.4)'; ctx.fill();
+      ctx.lineWidth = 4 * k; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.stroke();
+      ctx.lineWidth = 2 * k; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+    ctx.restore();
   }
   function finishShape(d) {
     var p = E.p, r = $('edCanvas').getBoundingClientRect(), t = E.tool, a = null, s;
@@ -2937,14 +3127,16 @@ table.pl-prop input.wide { width: 100%; }
       else if (t === 'arrow') a.label = E.arrowLabel || '';
     }
     if (a) { p.ann.push(a); markDirty(); }
-    $('edUndo').disabled = !p.ann.length;
+    edUndoState();
     redrawEd(); renderEdList(); renderEdOpts();
   }
   function removeAnn(idx) {
     var p = E.p;
-    if (idx == null) p.ann.pop(); else p.ann.splice(idx, 1);
+    var gone = idx == null ? p.ann.pop() : p.ann.splice(idx, 1)[0], i;
+    if (E.sel === gone) E.sel = null;
+    for (i = E.moves.length - 1; i >= 0; i--) if (E.moves[i].a === gone) E.moves.splice(i, 1);
     $('edMsg').innerHTML = '';
-    $('edUndo').disabled = !p.ann.length;
+    edUndoState();
     markDirty(); redrawEd(); renderEdList(); renderEdOpts();
   }
   function rotatePhoto(p, cb) {
@@ -5179,6 +5371,152 @@ table.pl-prop input.wide { width: 100%; }
   }
 
   /* ==========================================================
+     使い方（2026-12-20。SPEC 第 4 章）
+     アプリの中で読める説明書。電波のない所でも読めるように、文はこの中に持つ（画面の写真は入れない）。
+     ステップの名前・ひな形の大きさ・拡大の範囲は、画面と同じ表（STEPS・PL_ROOM_TPLS・PL_ZOOMS）から作る。
+     端末で手順が違うところ（ホーム画面に追加・PDF・書き出す）は、この端末の分を先に出す
+     ========================================================== */
+  function hP(t) { return '<p>' + esc(t) + '</p>'; }
+  function hList(tag, a) { var h = '<' + tag + '>', i; for (i = 0; i < a.length; i++) h += '<li>' + esc(a[i]) + '</li>'; return h + '</' + tag + '>'; }
+  function hOl(a) { return hList('ol', a); }
+  function hUl(a) { return hList('ul', a); }
+  function hH(t) { return '<h4>' + esc(t) + '</h4>'; }
+  function hTable(head, rows) {
+    var h = '<table class="lst"><tr><th>' + esc(head[0]) + '</th><th>' + esc(head[1]) + '</th></tr>', i;
+    for (i = 0; i < rows.length; i++) h += '<tr><td>' + esc(rows[i][0]) + '</td><td>' + esc(rows[i][1]) + '</td></tr>';
+    return h + '</table>';
+  }
+  function helpDev() { return IS_IOS ? 'ios' : (IS_ANDROID ? 'android' : 'pc'); }
+  var HELP_DEV_NAME = { ios: 'iPhone・iPad', android: 'Android', pc: 'パソコン' };
+  // 端末ごとの手順。この端末の分を先に、ほかの端末の分をあとに出す
+  function hDevs(parts) {
+    var me = helpDev(), order = [me], all = ['ios', 'android', 'pc'], h = '', i, k;
+    for (i = 0; i < all.length; i++) if (all[i] !== me) order.push(all[i]);
+    for (i = 0; i < order.length; i++) {
+      k = order[i];
+      if (!parts[k]) continue;
+      h += '<div class="hdev' + (k === me ? ' mine' : '') + '"><div class="hdn">' + esc(HELP_DEV_NAME[k] + (k === me ? '（この端末）' : '')) + '</div>' + parts[k] + '</div>';
+    }
+    return h;
+  }
+  function helpAddr() {
+    var l = window.location, p = l ? l.protocol : '';
+    if (p !== 'http:' && p !== 'https:') return '';
+    return l.protocol + '//' + l.host + l.pathname.replace(/index\.html$/, '');
+  }
+  function helpChapters() {
+    var i, a, tpl = plTplOpts(), tn = [], z0 = Math.round(PL_ZOOMS[0] * 100), z1 = Math.round(PL_ZOOMS[PL_ZOOMS.length - 1] * 100), addr = helpAddr();
+    for (i = 1; i < tpl.length; i++) tn.push(tpl[i].l);
+    var flow = '<ol>';
+    for (i = 0; i < STEPS.length; i++) flow += '<li><b>' + esc(STEPS[i].name) + '</b>：' + esc(STEPS[i].text) + '</li>';
+    flow += '</ol>' + hP('タブの下に、今のステップの説明と足りない項目が出ます。画面のいちばん下の「次へ」で次のステップに進みます。');
+    var inst = hDevs({
+      ios: hOl(['Safari でこのアプリのアドレスを開きます（Chrome などではなく Safari を使います）。', '画面の下の共有ボタン（□に↑の形）を押します。見えないときは「…」の中にあります。', '「ホーム画面に追加」→「追加」を押します。', 'これからは、ホーム画面のアイコンから開きます。']) +
+        hP('Safari で入力した訪問は、ホーム画面のアプリからは見えません（保存場所が別です）。訪問はホーム画面のアプリで作ります。'),
+      android: hOl(['Chrome でこのアプリのアドレスを開きます。', '右上の「⋮」を押します。', '「ホーム画面に追加」または「アプリをインストール」を押し、「インストール」を押します。', 'これからは、ホーム画面（またはアプリの一覧）のアイコンから開きます。']),
+      pc: hP('パソコンでは、ブラウザ（Chrome・Edge など）で開いたまま使えます。')
+    });
+    if (addr) inst = hP('このアプリのアドレス：' + addr) + inst;
+    if (IS_PWA) inst += hP('いまの開き方：' + (isStandalone() ? 'ホーム画面のアプリ' : 'ブラウザの中') + '。はじめて開いたとき、上の帯に「オフライン準備中…」と出て「オフライン起動可（PWA）」に変われば、電波のない所でも起動できます。');
+    var ch = [];
+    ch.push({ k: 'flow', t: '全体の流れ（7 つのステップ）', go: '', h: flow });
+    ch.push({ k: 'install', t: 'スマホに入れる（ホーム画面に追加）', go: '', h: inst });
+    ch.push({ k: 'case', t: '訪問を作る・開く', go: 'list', h:
+      hH('新しい訪問を作る') + hOl(['「仮ID」を入れます。半角英数字と「-」「_」だけが使えます。氏名は入れません。', '「訪問日」を選びます。', '「作成する」を押します。']) +
+      hP('練習するときは「デモ（架空の訪問）を作る」を押します。写真・提案・報告書・間取りまで入った、架空の訪問ができます。') +
+      hH('保存してある訪問') + hUl(['「続きを開く」（または「開く」）：その訪問の入力を続けます。', '「書き出す」：入力と写真を 1 つのファイルにします（「書き出す・読み込む」の章）。', '「削除」：その訪問をこの端末から消します。元に戻せません。']) +
+      hP('入力は自動で保存されます。保存のボタンはありません。上の帯に「端末に保存済み」と時刻が出ていれば保存できています。') });
+    ch.push({ k: 'person', t: '本人の条件', go: 'person', h: hUl([
+      '屋内・屋外の移動手段と、車椅子の全幅を入れます。', '「昇降できる段差の高さ」は、院内で確認した高さです。段差の判定に使います。',
+      '「大転子の高さ」は、横手すりの高さの目安として書類に出ます。', '「院内評価での動作」は、未評価・自立・見守り・介助から選びます。自宅で動作を確認しなかった場所は、ここの結果で判定します。']) });
+    ch.push({ k: 'loc', t: '家の計測・写真', go: 'loc', h:
+      hP('上に場所が並びます。押すとその場所に移ります。画面の下の「次の場所」で、家の外から順に進めます。') + hUl([
+        '項目ごとに測った値を入れます。「測り方」を押すと、測る位置の説明と図が出ます。',
+        '評価しない場所は「この場所を評価する」のチェックを外します。判定と書類から外れます。',
+        '項目の横の「写真」で撮ると、写真がその項目と結びつき、寸法線に測った値が自動で入ります。',
+        '場所の写真は「撮影する」か「写真を選ぶ（複数可）」で入れます。',
+        '写真を押すと書き込みの画面が開きます。寸法線・手すり（計画）・既存の手すり・矢印・丸・文字・塗りつぶしが使えます。顔や表札は「塗りつぶし」で隠します。',
+        '書き込みの位置がずれたときは、道具の「選ぶ・動かす」で書き込みを押して選びます。端の丸い印をなぞると端だけ、線の上をなぞると全体が動きます。重なって押しにくいときは、写真の下の一覧の「選ぶ」を押します。「動かす前に戻す」で戻せます。',
+        '既存の手すりは「＋ 手すりを足す」で 1 か所ずつ入れます。2 か所以上あるときは、もう一度足します。',
+        '「＋ 項目を足す」で、その場所に自分で項目を足せます（例：シャワーチェア）。',
+        'その場所で動作を見たら、「自宅での動作確認」で自立・見守り・介助を選びます。']) +
+      hP('帰る前に、画面の下の「測り残しの確認」を見ます。判定に使う項目で空いているものが出るので、押してその欄に移り、入れます。') });
+    ch.push({ k: 'plan', t: '間取りを描く', go: 'plan', h:
+      hP('間取りは説明のための略図です（描かなくても報告書は作れます）。方眼は 1 マス＝45.5cm（太い線は 91cm）です。上で「1階」「2階」と「2D（描く）」「3D（見る）」を切り替えます。') +
+      hH('部屋を指でなぞって作る') + hOl(['道具の「部屋」を押します。', '「名前」で部屋の名前を選びます（あとで選んでもかまいません）。', '図の上で、部屋の角から反対側の角まで指でなぞります。']) +
+      hP('同じ名前の部屋が隣り合うと、間に壁を描きません。L 字の廊下などは、同じ名前で 2 つに分けて描きます。') +
+      hH('部屋のひな形で置く') + hOl(['道具の「部屋」を押します。', '道具のすぐ下、「名前」の下にある「大きさ」を押して、ひな形を選びます。', '図の上の、置きたい所を 1 回押します。押した所が部屋の真ん中になります。']) +
+      hP('縦と横は「向きを変える」で入れ替えます。なぞって作る形に戻すときは、「大きさ」を「なぞって決める」に戻します。') +
+      hP('ひな形は次の ' + tn.length + ' 種類です（大きさは 横×縦）。') + hUl(tn) +
+      hH('戸・手すり・段差などを置く') + hUl(['戸・出入口：壁に沿って、戸のある幅をなぞります。「種類」で開き戸・引き戸などを選びます。', '手すり：なぞると横手すり、押すだけだと縦手すりです。「手すり」で「既存」を選ぶと、既存の手すり（青）になります。', '段差・家具・設備・文字：置きたい場所を押します。', '動線：本人が移動する道すじを、指でなぞります。']) +
+      hH('直す・複製する・やり直す') + hUl(['「選ぶ・動かす」で図の中のものを押すと選べます。ドラッグで動かし、四隅や両端の□で大きさを変えます。', '選んだものは、図の下の「選んでいるもの」で名前や大きさを数字で直せます。', '「選んでいるもの」の「複製する」で、同じものが隣にできます。', '「元に戻す」で 1 つ前に戻り、「やり直す」で戻したものをやり直します。', '「この階を全部消す」は、その階の図をすべて消します。']) +
+      hH('拡大・縮小する') + hUl(['図の下の「縮小」「拡大」で ' + z0 + '%〜' + z1 + '% に変わります。広い家は小さくすると全体が入ります。', '「全体」で、描いたもの全体が見える大きさに戻ります。', '図の上で 2 本の指を広げると拡大、つまむと縮小です。', '拡大しているときは、「選ぶ・動かす」で何もない所をドラッグすると図が動きます。']) +
+      hH('3D で見る・報告書に付ける') + hUl(['「3D（見る）」で立体で見られます。図をドラッグすると回ります。', '「報告書」の「間取り図（2D）を付ける」にチェックを入れると、報告書に間取り図が付きます。', '間取りだけを PDF にするときは、図の下の「PDF で保存」を押します。']) });
+    ch.push({ k: 'bg', t: '下絵（図面の写真）を敷いてなぞる', go: 'plan', h:
+      hP('家族が持っている図面・チラシ・手書きの図の写真を薄く敷き、その上からなぞって描けます。') +
+      hOl(['「間取り」の図より下にある「下絵（図面の写真）」の欄で、「図面の写真を選ぶ」を押します。', '写真を選ぶか、その場で撮ります。', '図面の上で長さのわかる 2 点（壁の両端など）を順に押し、その長さを cm で入れて、大きさを合わせます。', 'ずれているときは「下絵を動かす」を押し、図をドラッグして位置を直します。', '「濃さ」で見やすくして、上から部屋や戸をなぞります。']) +
+      hUl(['「90°回す」で向きを変え、「写真を取り替える」で別の写真にし、「下絵を消す」で消します。描いた間取りは消えません。', '下絵は階ごとに 1 枚です。印刷・PDF・3D には出ません。', '使えるのは写真やスクリーンショットなどの画像です。PDF の図面は、画面に出してスクリーンショットを撮ってから使います。']) +
+      hH('手書きの図を使うとき') + hUl(['縮尺は合っていない前提で使います。「大きさを合わせる」は、1 か所の長さをもとに、図全体を同じ割合で大きくしたり小さくしたりするだけです。', '合わせる長さには、自分で測った壁や廊下など、確かな所を使います。長さのわかる所がなければ、合わせなくても部屋の並びの目安になります。', 'なぞったあと、測った数字で「選んでいるもの」の位置や幅を直します。']) +
+      hH('写真の撮り方') + hUl(['真上からまっすぐ撮ります。ななめから撮った形のゆがみは直せません。', '回すのは 90° ずつです。少し傾いた図は、撮るときにまっすぐにします。', '薄い鉛筆の線は、濃さを「濃い」にすると見やすくなります。', '氏名や住所が写らないように撮ります。写真は小さくし直して保存され、位置情報は残りません。下絵は訪問のデータに入るので、書き出したファイルにも入ります。']) });
+    ch.push({ k: 'judge', t: '提案を選ぶ', go: 'judge', h:
+      hP('入力した値と動作の結果から、住宅改修・福祉用具の候補が自動で出ます。') +
+      hOl(['候補ごとに「根拠」を読みます。', '「採用」か「不採用」を選び、優先度（高・中・低）を直します。', '一覧にない提案は、下の「評価者による提案の追加」で「追加する」を押して足します。']) +
+      hP('書類には「採用」と、自分で足した提案だけが載ります。「未確認」のままの候補は載りません。') });
+    ch.push({ k: 'report', t: '報告書を作る・PDF で保存する', go: 'report', h:
+      hOl(['訪問の時間・退院予定日・同行した職員・同席者（続柄や職種だけ）を入れます。', '訪問の目的・住宅の種類・階数・同居の状況を入れます。', '「総合所見」は「入力と判定から下書きを作る」を押すと下書きが入ります。直して使います。', '説明・指導の内容、今後の予定、特記事項を入れます。', '添付する間取り図と写真を選びます。']) +
+      hP('画面の下に「A4 1枚に収まっています」と出ていれば、報告書は 1 枚に入ります。') +
+      hH('PDF で保存する') + hP('報告書の下の「PDF で保存する」を押すと、数秒で PDF ができます。ファイル名は「住宅訪問報告書_仮ID_訪問日.pdf」です。') +
+      hDevs({ ios: hP('できあがったら「保存・送る」を押します。共有の画面で「“ファイル”に保存」を選ぶと、「ファイル」アプリに入ります。「プリント」を選べば印刷もできます。'),
+        android: hP('できあがると、そのままダウンロードされます。「ファイル」アプリの「ダウンロード」に入ります。'),
+        pc: hP('できあがると、そのままダウンロードされます。') }) +
+      hP('この PDF は文字も画像になるので、文字の検索はできません。文字のままの PDF が要るときは「報告書を印刷する」から保存します。' + pdfHowText()) +
+      hP('保存した PDF は、院内の決められた場所に移します。名前を変えるときも、氏名は入れません。') });
+    ch.push({ k: 'print', t: 'ほかの書類', go: 'print', h:
+      hP('「ケアマネジャー・施工業者向け（計測表・根拠・写真）」か「カルテ添付用（A4・1枚の要約）」を選び、「PDF で保存する」か「印刷する」を押します。写真のページは「写真のページを付ける（2枚ずつ）」で付けます。') });
+    ch.push({ k: 'export', t: '書き出す・読み込む・パソコンで直す', go: 'list', h:
+      hP('「書き出す」で、訪問の入力と写真をすべて 1 つのファイル（kaoku_仮ID_日付.json）にします。バックアップと、別の端末への受け渡しに使います。') +
+      hH('書き出す') + hP('「訪問を選ぶ」の一覧で、その訪問の「書き出す」を押します。') +
+      hDevs({ ios: hP('「保存・送る」を押し、共有の画面で「ファイルに保存」を選びます。'), android: hP('そのままダウンロードされ、「ファイル」アプリの「ダウンロード」に入ります。'), pc: hP('そのままダウンロードされます。') }) +
+      hH('読み込む') + hOl(['「訪問を選ぶ」で「ファイルを読み込む」を押します。', '書き出したファイルを選びます。', '同じ仮ID の訪問がすでにあるときは、上書きするかを聞かれます。上書きすると、その端末の内容はファイルの内容に置き換わります。']) +
+      hH('スマホとパソコンで続きを直す') + hOl(['スマホで「書き出す」を押します。', 'ファイルをパソコンに移します。渡し方（USB メモリなど）は院内の決まりに従います。', 'パソコンで「ファイルを読み込む」を押します。続きを入れたり、間取りを描いたりできます。']) +
+      hP('スマホとパソコンは自動ではつながりません。片方で直したら、もう一度書き出して、もう片方で読み込みます。両方で別々に直すと、あとで読み込んだ方だけが残ります。') +
+      hP('書き出したファイルには家の中の写真が入っていて、個人を特定しうる情報です。院内の決められた場所に保存し、端末からは削除します。') });
+    a = [['一覧で「削除」を押す', 'その訪問'], ['「設定」の「この端末の訪問データをすべて削除する」を押す', 'この端末の訪問すべて'], ['ブラウザの履歴やサイトのデータを消す', '消えることがあります'], ['開くアドレスが変わる', '前の訪問が見えなくなります（別のアプリの扱いになります）']];
+    if (IS_PWA || IS_IOS || IS_ANDROID) a.unshift(['ホーム画面のアイコンを削除する', 'iPhone・iPad：そのアプリの訪問がすべて消えます。Android：消えることがあります']);
+    ch.push({ k: 'update', t: IS_PWA ? '新しい版にする・データが消えるとき' : 'データが消えるとき', go: '', h:
+      (IS_PWA ? hH('新しい版にする') + hOl(['アプリを開くと、上の帯に「新しい版があります（ここを押すと更新）」と出ます。', 'そこを押すと読み込み直され、新しい版になります。']) +
+        hP('出ないときは、電波のある所でアプリを一度閉じて開き直します。新しい版にしても、入力・写真・間取りは残ります。更新のために、アイコンを消して入れ直す必要はありません。') + hH('データが消えるとき') : '') +
+      hTable(['すること', '消えるもの'], a) +
+      hP('消えた訪問は、書き出したファイルがあれば「ファイルを読み込む」で戻せます。訪問のあとと新しい版にする前には、「書き出す」で残しておきます。') });
+    a = [['ボタンやタブを押しても動かない（iPhone・iPad）', '「ファイル」アプリから開くと動きません。ホーム画面のアイコンか Safari から開きます。'],
+      ['作ったはずの訪問が一覧にない', 'iPhone・iPad では、Safari で作った訪問はホーム画面のアプリから見えません。別の端末で作った訪問は、書き出して読み込みます。'],
+      ['撮影の直後に画面が読み込み直された', '入力は残っています。その写真だけ、もう一度撮ります。'],
+      ['「保存・送る」で共有の画面が開かない（iPhone・iPad）', 'もう一度「保存・送る」を押します。'],
+      ['間取りで「大きさ」の欄が見つからない', '道具の「部屋」を押したときだけ出ます。3D の画面では出ません。'],
+      ['報告書が A4 1 枚に収まらない', '所見や説明の文を短くします。画面の下に収まり具合が出ます。']];
+    if (IS_PWA) a.splice(4, 0, ['「新しい版があります」が出ない', '電波のある所で、アプリを閉じて開き直します。']);
+    ch.push({ k: 'trouble', t: '困ったとき', go: '', h: hTable(['困ったこと', 'どうするか'], a) });
+    return ch;
+  }
+  function helpTabName(t) {
+    if (t === 'settings') return '設定';
+    return STEP_INDEX.hasOwnProperty(t) ? STEPS[STEP_INDEX[t]].name : t;
+  }
+  function renderHelp() {
+    var el = $('tab-help'), ch = helpChapters(), i, c, on, h;
+    h = '<div class="card"><h3>使い方</h3><p class="note">見出しを押すと説明が開きます。「この画面を開く」で、その画面に移れます。この端末：' + esc(HELP_DEV_NAME[helpDev()]) +
+      '（端末によって違う手順は、この端末の分を先に出しています）。</p><div class="hall"><button type="button" class="btn mini" data-act="helpAll" data-v="1">すべて開く</button><button type="button" class="btn mini" data-act="helpAll" data-v="0">すべて閉じる</button></div></div><div class="card">';
+    for (i = 0; i < ch.length; i++) {
+      c = ch[i]; on = !!S.helpOpen[c.k];
+      h += '<div class="hsec' + (i === 0 ? ' first' : '') + (on ? ' on' : '') + '" id="help-' + c.k + '"><button type="button" class="hhd" data-act="helpTog" data-h="' + c.k + '" aria-expanded="' + (on ? 'true' : 'false') + '">' +
+        '<span class="hmk">' + (on ? '▼' : '▶') + '</span>' + esc(c.t) + '</button>';
+      if (on) h += '<div class="hbody">' + c.h + (c.go ? '<div class="hgo"><button type="button" class="btn mini" data-goto="' + c.go + '">この画面を開く（' + esc(helpTabName(c.go)) + '）</button></div>' : '') + '</div>';
+      h += '</div>';
+    }
+    el.innerHTML = h + '</div>';
+  }
+
+  /* ==========================================================
      設定
      ========================================================== */
   function renderSettings() {
@@ -5402,6 +5740,8 @@ table.pl-prop input.wide { width: 100%; }
         var a = el.getAttribute('data-act');
         if (a === 'closeBanner') showBanner('', '');
         else if (a === 'toggleFlow') { S.showFlowOv = !S.showFlowOv; renderList(); }
+        else if (a === 'helpTog') { var hk = el.getAttribute('data-h'); S.helpOpen[hk] = !S.helpOpen[hk]; renderHelp(); }
+        else if (a === 'helpAll') { var hv = el.getAttribute('data-v') === '1', hc = helpChapters(), hi; S.helpOpen = {}; for (hi = 0; hi < hc.length; hi++) S.helpOpen[hc[hi].k] = hv; renderHelp(); }
         else if (a === 'create') createCase();
         else if (a === 'import') { try { $('importInput').value = ''; } catch (e) {} $('importInput').click(); }
         else if (a === 'demo') makeDemo();
@@ -5483,17 +5823,21 @@ table.pl-prop input.wide { width: 100%; }
     $('edTools').onclick = function (ev) {
       var el = findUp((ev || window.event).target || (ev || window.event).srcElement, 'data-tool', this);
       if (!el) return;
-      E.tool = el.getAttribute('data-tool'); $('edMsg').innerHTML = ''; renderEditor();
+      edCancel();
+      E.tool = el.getAttribute('data-tool'); $('edMsg').innerHTML = '';
+      if (E.tool !== 'sel') E.sel = null;
+      renderEditor();
     };
     $('edOpts').oninput = onEdOptsInput; $('edOpts').onchange = onEdOptsInput;
     $('edMeta').oninput = onEdMetaInput; $('edMeta').onchange = onEdMetaInput;
     $('edList').onclick = function (ev) {
-      var el = findUp((ev || window.event).target || (ev || window.event).srcElement, 'data-adel', this);
-      if (!el) return;
-      removeAnn(+el.getAttribute('data-adel'));
+      var tg = (ev || window.event).target || (ev || window.event).srcElement, el = findUp(tg, 'data-adel', this);
+      if (el) { removeAnn(+el.getAttribute('data-adel')); return; }
+      el = findUp(tg, 'data-asel', this);
+      if (el) edSelectAt(+el.getAttribute('data-asel'));
     };
-    $('edUndo').onclick = function () { if (E.p && E.p.ann.length) removeAnn(null); };
-    $('edRotate').onclick = function () { if (E.p) rotatePhoto(E.p, function () { renderEditor(); }); };
+    $('edUndo').onclick = function () { if (!E.p) return; if (E.tool === 'sel') edUndoMove(); else if (E.p.ann.length) removeAnn(null); };
+    $('edRotate').onclick = function () { if (E.p) { edCancel(); E.moves = []; rotatePhoto(E.p, function () { renderEditor(); }); } };
     $('edDelete').onclick = function () {
       var p = E.p;
       if (!p || !confirm('この写真を削除します。よろしいですか？')) return;
@@ -5504,7 +5848,7 @@ table.pl-prop input.wide { width: 100%; }
     var cv = $('edCanvas');
     if (window.PointerEvent) {
       cv.addEventListener('pointerdown', edDown); cv.addEventListener('pointermove', edMove);
-      cv.addEventListener('pointerup', edUp); cv.addEventListener('pointercancel', function () { E.drag = null; redrawEd(); });
+      cv.addEventListener('pointerup', edUp); cv.addEventListener('pointercancel', function (ev) { if (edOther(ev)) return; edCancel(); redrawEd(); });
       cv.addEventListener('touchmove', function (ev) { if (E.drag && ev.cancelable) ev.preventDefault(); }, PASSIVE_FALSE);
     } else {
       cv.addEventListener('touchstart', edDown, PASSIVE_FALSE); cv.addEventListener('touchmove', edMove, PASSIVE_FALSE); cv.addEventListener('touchend', edUp);
@@ -5591,7 +5935,8 @@ table.pl-prop input.wide { width: 100%; }
   // 検証用（画面の動作には関係しない）
   window.__kaoku = { S: S, judge: judge, adopted: adopted, SETTINGS: SETTINGS, newCase: newCase, readExif: readExif, estLen: estLen, SYS: SYS, LOCS: LOCS,
     PE: PE, plWalls: plWalls, plItems: plItems, HOWTO: HOWTO, howFig: howFig, todoOf: todoOf, RANGE: RANGE, rangeMsg: rangeMsg,
-    normalizeCase: normalizeCase, railsText: railsText, cxList: cxList, printTitle: printTitle, buildPdf: buildPdf };
+    normalizeCase: normalizeCase, railsText: railsText, cxList: cxList, printTitle: printTitle, buildPdf: buildPdf,
+    STEPS: STEPS, PL_ZOOMS: PL_ZOOMS, plTplOpts: plTplOpts, helpChapters: helpChapters };
 
   init();
 })();
