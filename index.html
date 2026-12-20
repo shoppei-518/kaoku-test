@@ -313,6 +313,12 @@ table.lst tr.ops .btn.gap { margin-left: 16px; }
 .pl-cnames .pl-cn { display: inline-block; margin: 0 8px 6px 0; padding: 3px 4px 3px 9px; border: 1px solid #c9d8da; border-radius: 14px; font-size: 13px; background: #f6fafa; }
 .pl-opts:empty { display: none; }
 .pl-opts select { padding: 5px 7px; border: 1px solid #9aa9aa; border-radius: 4px; background: #fff; }
+.pl-opts .pl-tpl { margin-top: 5px; white-space: nowrap; }
+.pl-opts .pl-tpl select { max-width: 50%; }
+.pl-opts .pl-tpl .btn.mini { margin-left: 6px; }
+#plBgCard input.num { width: 6em; padding: 6px 7px; border: 1px solid #9aa9aa; border-radius: 4px; text-align: right; }
+#plBgCard input.num.bad { border-color: #dc2626; background: #fef2f2; }
+#plBgCard .pl-bar .btn.mini { margin-left: 6px; }
 .pl-hint { font-size: 12px; color: #4a5658; margin: 0 0 6px; line-height: 1.45; }
 .pl-wrap { border: 1px solid #b8c6c6; border-radius: 4px; overflow: hidden; line-height: 0; }
 #plCanvas { display: block; touch-action: none; -ms-touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: #fff; }
@@ -439,6 +445,7 @@ table.pl-prop input.wide { width: 100%; }
 <input type="file" id="camInput" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
 <input type="file" id="pickInput" accept="image/*" multiple style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
 <input type="file" id="importInput" accept=".json,application/json,text/plain" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
+<input type="file" id="plBgInput" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;">
 
 <script>
 (function () {
@@ -1490,6 +1497,18 @@ table.pl-prop input.wide { width: 100%; }
     if (!(c.plan.items instanceof Array)) c.plan.items = [];
     if (!c.plan.view || typeof c.plan.view !== 'object') c.plan.view = pd.view;
     for (rk in pd.view) if (pd.view.hasOwnProperty(rk) && typeof c.plan.view[rk] !== 'number') c.plan.view[rk] = pd.view[rk];
+    // 下絵（2026-12-20）。形の合わないものは読み捨てる
+    if (c.plan.bg != null) {
+      var bgIn = c.plan.bg, bgOut = {}, bgAny = false, bq, okN = function (v) { return typeof v === 'number' && isFinite(v); };
+      if (bgIn && typeof bgIn === 'object') for (rk in bgIn) if (bgIn.hasOwnProperty(rk) && (rk === '1' || rk === '2')) {
+        bq = bgIn[rk];
+        if (bq && typeof bq.src === 'string' && /^data:image\/(jpeg|png);base64,/.test(bq.src) && okN(bq.x) && okN(bq.y) && okN(bq.mpp) && bq.mpp > 0 && okN(bq.iw) && bq.iw > 0 && okN(bq.ih) && bq.ih > 0) {
+          bgOut[rk] = { src: bq.src, iw: bq.iw, ih: bq.ih, x: bq.x, y: bq.y, mpp: bq.mpp, op: okN(bq.op) && bq.op > 0 && bq.op <= 1 ? bq.op : 0.45, cal: bq.cal === true };
+          bgAny = true;
+        }
+      }
+      if (bgAny) c.plan.bg = bgOut; else delete c.plan.bg;
+    }
     c.person = c.person || {}; c.person.adl = c.person.adl || {};
     c.locs = c.locs || {}; c.photos = c.photos || []; c.dec = c.dec || {}; c.manual = c.manual || [];
     for (var i = 0; i < LOCS.length; i++) {
@@ -3311,7 +3330,7 @@ table.pl-prop input.wide { width: 100%; }
   ];
   var PL_HINT = {
     sel: '図の中のものを押すと選べます。選んだものはドラッグで動かし、四隅や両端の□で大きさを変えます。位置や幅は下の欄に数字でも入れられます。拡大しているときは、何もないところをドラッグすると図が動きます。',
-    room: '部屋の対角を指でなぞると、部屋ができます（1マス＝45.5cm）。一覧にない名前は「＋ 名前を自由に入れる」で入れられ、次から一覧に出ます。同じ名前の部屋が隣り合うと、間に壁を描きません（L字の廊下など）。',
+    room: '部屋の対角を指でなぞると、部屋ができます（1マス＝45.5cm）。「大きさ」でひな形を選ぶと、押した所にその大きさで置けます。一覧にない名前は「＋ 名前を自由に入れる」で入れられ、次から一覧に出ます。同じ名前の部屋が隣り合うと、間に壁を描きません（L字の廊下など）。',
     door: '壁に沿って、戸のある幅をなぞります。近くの壁に合わせて置きます。',
     rail: 'なぞると横手すり、押すだけだと縦手すりになります。',
     step: '段差のある場所を押します。高さは下の欄に入れます。',
@@ -3320,11 +3339,22 @@ table.pl-prop input.wide { width: 100%; }
     label: '文字を入れたい場所を押します。文字は下の欄で直します。'
   };
   var PL_LEGEND = '赤の線＝手すり（提案）、青の線＝既存の手すり、●＝縦手すり、▲＝段差、緑の点線＝動線。1マス＝45.5cm（太い線は91cm）。計測した図面ではなく説明のための略図で、寸法は目安です。';
-  var PL_ZOOMS = [1, 1.5, 2, 3, 4];
+  // 1＝全体。1 より小さくすると、まわりの空いた所も見えて描ける（広い家のため。2026-12-20）
+  var PL_ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+  // 部屋のひな形（2026-12-20）。1マス＝455mm の倍数。name のあるものは、選ぶと部屋の名前もそれにする
+  var PL_ROOM_TPLS = [
+    { k: 'toilet', n: 'トイレ', w: 910, h: 1365, name: 'トイレ' }, { k: 'toiletL', n: 'トイレ（広め）', w: 1365, h: 1365, name: 'トイレ' },
+    { k: 'wash', n: '洗面脱衣', w: 1820, h: 1820, name: '洗面脱衣' }, { k: 'bath', n: '浴室（1坪）', w: 1820, h: 1820, name: '浴室' },
+    { k: 'entr', n: '玄関', w: 1820, h: 1365, name: '玄関' }, { k: 'hall', n: '廊下', w: 910, h: 1820, name: '廊下' }, { k: 'stair', n: '階段', w: 910, h: 2730, name: '階段' },
+    { k: 'j3', n: '3畳', w: 1820, h: 2730 }, { k: 'j45', n: '4.5畳', w: 2730, h: 2730 }, { k: 'j6', n: '6畳', w: 2730, h: 3640 },
+    { k: 'j8', n: '8畳', w: 3640, h: 3640 }, { k: 'j10', n: '10畳', w: 3640, h: 4550 }, { k: 'j12', n: '12畳', w: 3640, h: 5460 }
+  ];
+  var PL_BG_OPS = [0.25, 0.45, 0.7]; // 下絵の濃さ（薄い・普通・濃い）
   var PL_WALL = '#efe9df', PL_WALLTOP = '#5f574d', PL_LIGHT = [0.35, 0.55, 0.76];
   // 編集の状態（訪問データには入れない）
   var PE = { caseObj: null, tool: 'sel', fl: 1, mode: '2d', sel: null, drag: null, pid: null, zoom: 1, zoom3: 1, cx: 0, cy: 0, undo: [], editFor: null,
-    roomName: '', roomFree: '', doorKind: '開き戸', railEx: false, fixKind: 'ベッド', fixFree: '', carry: true, numBase: null, W: 0, H: 0, dpr: 1, world: null, wrapW: 0 };
+    roomName: '', roomFree: '', doorKind: '開き戸', railEx: false, fixKind: 'ベッド', fixFree: '', carry: true, numBase: null, W: 0, H: 0, dpr: 1, world: null, wrapW: 0,
+    roomTpl: '', roomTurn: false, redo: [], tp: {}, pinch: null, pinchRest: false, bgMode: '', bgPts: [], bgImg: null, bgImgSrc: '', bgMsg: '' };
   function newPlan() { return { items: [], view: { yaw: -30, pitch: 50, wallH: 1200 } }; }
   function plSnap(v, g) { return Math.round(v / g) * g; }
   function plSq(v) { return v * v; }
@@ -3362,9 +3392,14 @@ table.pl-prop input.wide { width: 100%; }
     }
     return b;
   }
-  // 編集画面に出す範囲（12×10 マス×910mm を最低限に、描いたものに合わせて広げる）
-  function plWorld(c) {
-    var b = plBounds(plItems(c, PE.fl)), w = { x0: 0, y0: 0, x1: 10920, y1: 9100 };
+  // 編集画面に出す範囲（12×10 マス×910mm を最低限に、描いたものと下絵に合わせて広げる）
+  function plWorld(c) { return plWorldOf(c, true); }
+  function plWorldOf(c, withBg) {
+    var b = plBounds(plItems(c, PE.fl)), w = { x0: 0, y0: 0, x1: 10920, y1: 9100 }, bg = withBg ? plBgOf(c) : null;
+    if (bg) {
+      var bb = { x0: bg.x, y0: bg.y, x1: bg.x + bg.iw * bg.mpp, y1: bg.y + bg.ih * bg.mpp };
+      b = b ? { x0: Math.min(b.x0, bb.x0), y0: Math.min(b.y0, bb.y0), x1: Math.max(b.x1, bb.x1), y1: Math.max(b.y1, bb.y1) } : bb;
+    }
     if (b) {
       w.x0 = Math.min(w.x0, Math.floor((b.x0 - 910) / 910) * 910); w.y0 = Math.min(w.y0, Math.floor((b.y0 - 910) / 910) * 910);
       w.x1 = Math.max(w.x1, Math.ceil((b.x1 + 910) / 910) * 910); w.y1 = Math.max(w.y1, Math.ceil((b.y1 + 910) / 910) * 910);
@@ -3478,6 +3513,7 @@ table.pl-prop input.wide { width: 100%; }
     opt = opt || {};
     plDash(ctx, []); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, T.W, T.H);
+    if (opt.bg) plDrawBg(ctx, opt.bg, X, Y, sc);
     if (opt.grid) {
       var gx0 = Math.floor(T.vx / PL_GRID) * PL_GRID, gy0 = Math.floor(T.vy / PL_GRID) * PL_GRID, gx1 = T.vx + T.W / sc, gy1 = T.vy + T.H / sc;
       ctx.lineWidth = 1;
@@ -3491,7 +3527,9 @@ table.pl-prop input.wide { width: 100%; }
     var by = { room: [], fix: [], door: [], rail: [], step: [], route: [], label: [] };
     for (i = 0; i < items.length; i++) if (by[items[i].t]) by[items[i].t].push(items[i]);
     // 床
+    if (opt.bg) ctx.globalAlpha = 0.55; // 下絵が透けて見えるように
     for (i = 0; i < by.room.length; i++) { it = by.room[i]; ctx.fillStyle = plRoomColor(it.name); ctx.fillRect(X(it.x), Y(it.y), it.w * sc, it.h * sc); }
+    ctx.globalAlpha = 1;
     // 家具・設備
     for (i = 0; i < by.fix.length; i++) { it = by.fix[i]; plDrawFix(ctx, it, X(it.x), Y(it.y), it.w * sc, it.h * sc, u); }
     // 壁
@@ -3914,7 +3952,7 @@ table.pl-prop input.wide { width: 100%; }
     if ($('plZoomLbl')) $('plZoomLbl').innerHTML = Math.round(cur * 100) + '%';
     if ($('plZout')) $('plZout').disabled = cur <= PL_ZOOMS[0] + 0.01;
     if ($('plZin')) $('plZin').disabled = cur >= PL_ZOOMS[PL_ZOOMS.length - 1] - 0.01;
-    if ($('plCanvas')) $('plCanvas').style.cursor = PE.mode === '3d' ? 'grab' : (PE.tool === 'sel' ? (PE.zoom > 1.01 ? 'grab' : 'default') : 'crosshair');
+    if ($('plCanvas')) $('plCanvas').style.cursor = PE.mode === '3d' ? 'grab' : PE.bgMode === 'move' ? 'move' : PE.bgMode === 'cal' ? 'crosshair' : (PE.tool === 'sel' ? (PE.zoom > 1.01 ? 'grab' : 'default') : 'crosshair');
     if (PE.mode === '3d' && S.cur) {
       var v = S.cur.plan.view;
       if ($('plAngLbl')) $('plAngLbl').innerHTML = '水平 ' + Math.round(v.yaw) + '°・見下ろし ' + Math.round(v.pitch) + '°';
@@ -3925,7 +3963,8 @@ table.pl-prop input.wide { width: 100%; }
   function renderPlan() {
     var c = S.cur, h, i;
     if (!c) { needCase('tab-plan'); return; }
-    if (PE.caseObj !== c) { PE.caseObj = c; PE.undo = []; PE.sel = null; PE.zoom = 1; PE.zoom3 = 1; PE.fl = 1; PE.drag = null; PE.editFor = null; }
+    if (PE.caseObj !== c) { PE.caseObj = c; PE.undo = []; PE.redo = []; PE.sel = null; PE.zoom = 1; PE.zoom3 = 1; PE.fl = 1; PE.drag = null; PE.editFor = null; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; }
+    PE.tp = {}; PE.pinch = null; PE.pinchRest = false; // 指の状態は、描き直した図には引き継がない
     h = '<div class="card no-print"><div class="pl-bar">' +
       '<span class="seg"><button type="button" data-pact="fl1"' + plOn(PE.fl === 1) + '>1階</button><button type="button" data-pact="fl2"' + plOn(PE.fl === 2) + '>2階</button></span>' +
       '<span class="seg"><button type="button" data-pact="m2d"' + plOn(PE.mode === '2d') + '>2D（描く）</button><button type="button" data-pact="m3d"' + plOn(PE.mode === '3d') + '>3D（見る）</button></span></div>';
@@ -3942,12 +3981,13 @@ table.pl-prop input.wide { width: 100%; }
         '<div class="pl-hint">図をドラッグすると回せます（上下に動かすと、見下ろす角度が変わります）。3D は見るための図です。描き直すときは「2D（描く）」に戻ります。</div>';
     }
     h += '<div class="pl-wrap" id="plWrap"><canvas id="plCanvas" width="10" height="10"></canvas></div><div class="pl-acts">' +
-      (PE.mode === '2d' ? '<button type="button" class="btn" id="plUndo" data-pact="undo"' + (PE.undo.length ? '' : ' disabled') + '>元に戻す</button>' : '') +
+      (PE.mode === '2d' ? '<button type="button" class="btn" id="plUndo" data-pact="undo"' + (PE.undo.length ? '' : ' disabled') + '>元に戻す</button>' +
+        '<button type="button" class="btn" id="plRedo" data-pact="redo"' + (PE.redo.length ? '' : ' disabled') + '>やり直す</button>' : '') +
       '<span class="pl-zoom" id="plZoomLbl">100%</span>' +
       '<button type="button" class="btn" id="plZout" data-pact="zout">縮小</button><button type="button" class="btn" id="plZin" data-pact="zin">拡大</button><button type="button" class="btn" data-pact="zfit">全体</button>' +
       '<button type="button" class="btn" data-pact="print">この図を印刷</button><button type="button" class="btn pdf" data-pact="pdf">PDF で保存</button>' +
       (PE.mode === '2d' ? '<button type="button" class="btn warn" data-pact="clear">この階を全部消す</button>' : '') + '</div></div>';
-    if (PE.mode === '2d') h += '<div class="card no-print" id="plPanel"></div>';
+    if (PE.mode === '2d') h += '<div class="card no-print" id="plPanel"></div><div class="card no-print" id="plBgCard"></div>';
     h += '<div class="card no-print"><div class="pl-lg"><span class="it"><span class="sw" style="background:#dc2626;"></span>手すり（提案）</span><span class="it"><span class="sw" style="background:#2563eb;"></span>既存の手すり</span>' +
       '<span class="it">●＝縦手すり</span><span class="it"><span style="color:#d97706;">▲</span>＝段差</span><span class="it"><span class="sw" style="background:#16a34a;height:2px;"></span>動線</span>' +
       '<span class="it">1マス＝45.5cm（太い線は91cm）</span></div><p class="note">計測した図面ではなく、説明のための略図です。寸法は目安として扱ってください。</p></div>';
@@ -3957,6 +3997,7 @@ table.pl-prop input.wide { width: 100%; }
     sizePlanCanvas();
     drawPlanNow();
     renderPlPanel();
+    renderPlBg();
   }
   function plFreeBox(k, v, on, ph) {
     return ' <input type="text" class="pl-free" id="pl-' + k + '" data-scope="plOpt" data-k="' + k + '" value="' + esc(v) + '" placeholder="' + esc(on ? ph : '（自由に入れるときだけ）') + '"' + (on ? '' : ' disabled') + '>';
@@ -3971,13 +4012,32 @@ table.pl-prop input.wide { width: 100%; }
   function plOptsHtml() {
     var t = PE.tool;
     if (t === 'room') return '名前：<select data-scope="plOpt" data-k="roomName">' + optionsHtml(plNameOpts('room', { v: '', l: '（あとで選ぶ）' }), PE.roomName) + '</select>' +
-      plFreeBox('roomFree', PE.roomFree, PE.roomName === PL_FREE, '例：リビング');
+      plFreeBox('roomFree', PE.roomFree, PE.roomName === PL_FREE, '例：リビング') +
+      '<div class="pl-tpl">大きさ：<select data-scope="plOpt" data-k="roomTpl" id="plTpl">' + optionsHtml(plTplOpts(), PE.roomTpl) + '</select>' +
+      '<button type="button" class="btn mini" id="plTplTurn" data-pact="tplTurn"' + (PE.roomTpl ? '' : ' disabled') + '>向きを変える</button></div>';
     if (t === 'door') return '種類：<select data-scope="plOpt" data-k="doorKind">' + optionsHtml(DOOR_KINDS, PE.doorKind) + '</select>';
     if (t === 'rail') return '手すり：<select data-scope="plOpt" data-k="railEx">' + optionsHtml(['提案', '既存'], PE.railEx ? '既存' : '提案') + '</select>';
     if (t === 'fix') return '種類：<select data-scope="plOpt" data-k="fixKind">' + optionsHtml(plNameOpts('fix', null), PE.fixKind) + '</select>' +
       plFreeBox('fixFree', PE.fixFree, PE.fixKind === PL_FREE, '例：洗面台（車椅子用）');
     if (t === 'sel') return '<label><input type="checkbox" data-scope="plOpt" data-k="carry"' + (PE.carry ? ' checked' : '') + '> 部屋を動かす・広げるとき、中の戸・手すり・家具なども一緒に動かす</label>';
     return '';
+  }
+  // 部屋のひな形（2026-12-20）
+  function plTpl() { for (var i = 0; i < PL_ROOM_TPLS.length; i++) if (PL_ROOM_TPLS[i].k === PE.roomTpl) return PL_ROOM_TPLS[i]; return null; }
+  function plTplWH(tp) { return PE.roomTurn ? { w: tp.h, h: tp.w } : { w: tp.w, h: tp.h }; }
+  function plTplOpts() {
+    var o = [{ v: '', l: 'なぞって決める' }], i, tp, s;
+    for (i = 0; i < PL_ROOM_TPLS.length; i++) { tp = PL_ROOM_TPLS[i]; s = plTplWH(tp); o.push({ v: tp.k, l: tp.n + '（' + (s.w / 1000).toFixed(1) + '×' + (s.h / 1000).toFixed(1) + 'm）' }); }
+    return o;
+  }
+  // ひな形の部屋を、指の所（部屋の真ん中）に方眼に合わせて置く
+  function plTplRect(pt) {
+    var s = plTplWH(plTpl());
+    return { x: plSnap(pt.x - s.w / 2, PL_GRID), y: plSnap(pt.y - s.h / 2, PL_GRID), w: s.w, h: s.h };
+  }
+  function plRenderOpts() {
+    var o = document.querySelector ? document.querySelector('#tab-plan .pl-opts') : null;
+    if (o) o.innerHTML = plOptsHtml();
   }
   var PASSIVE_FALSE = false;
   try { window.addEventListener('test', function () {}, Object.defineProperty({}, 'passive', { get: function () { PASSIVE_FALSE = { passive: false }; return false; } })); } catch (e) {}
@@ -3986,7 +4046,9 @@ table.pl-prop input.wide { width: 100%; }
     if (window.PointerEvent) {
       cv.addEventListener('pointerdown', plDown); cv.addEventListener('pointermove', plMove);
       cv.addEventListener('pointerup', plUp); cv.addEventListener('pointercancel', plCancel);
-      cv.addEventListener('touchmove', function (ev) { if (PE.drag && ev.cancelable) ev.preventDefault(); }, PASSIVE_FALSE);
+      cv.addEventListener('touchmove', function (ev) { if ((PE.drag || PE.pinch || plTpCount()) && ev.cancelable) ev.preventDefault(); }, PASSIVE_FALSE);
+      // iPhone：2 本指の操作でページが拡大されないようにする
+      cv.addEventListener('gesturestart', function (ev) { if (ev.preventDefault) ev.preventDefault(); }, PASSIVE_FALSE);
     } else {
       cv.addEventListener('touchstart', plDown, PASSIVE_FALSE); cv.addEventListener('touchmove', plMove, PASSIVE_FALSE); cv.addEventListener('touchend', plUp);
       cv.addEventListener('mousedown', plDown); // mousemove・mouseup は document で受ける（bindEvents）
@@ -4016,7 +4078,8 @@ table.pl-prop input.wide { width: 100%; }
     ctx.setTransform(PE.dpr, 0, 0, PE.dpr, 0, 0);
     if (PE.mode === '3d') { draw3D(ctx, PE.W, PE.H, items, S.cur.plan.view, { zoom: PE.zoom3, u: 1 }); updatePlControls(); return; }
     var T = plT();
-    drawPlan(ctx, items, T, { grid: true, scale: true, sel: PE.sel, temp: plTemp() });
+    drawPlan(ctx, items, T, { grid: true, scale: true, sel: PE.sel, temp: plTemp(), bg: plBgOf(S.cur) });
+    if (PE.bgMode === 'cal' && PE.bgPts.length) plDrawBgPts(ctx, T);
     updatePlControls();
   }
   // なぞっている途中の形
@@ -4024,6 +4087,7 @@ table.pl-prop input.wide { width: 100%; }
     var d = PE.drag;
     if (!d || d.kind !== 'new' || !d.moved) return null;
     var t = PE.tool, a = d.w0, b = d.w;
+    if (t === 'room' && plTpl()) { var tr = plTplRect(b); return { t: 'room', x: tr.x, y: tr.y, w: tr.w, h: tr.h }; }
     if (t === 'room' || t === 'fix') {
       var g = t === 'room' ? PL_GRID : PL_FINE, ax = plSnap(a.x, g), ay = plSnap(a.y, g), bx = plSnap(b.x, g), by = plSnap(b.y, g);
       return { t: t, x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
@@ -4059,14 +4123,54 @@ table.pl-prop input.wide { width: 100%; }
     for (i = 0; i < hs.length; i++) if (Math.abs((hs[i][0] - T.vx) * T.sc - p.px) <= 12 && Math.abs((hs[i][1] - T.vy) * T.sc - p.py) <= 12) return i;
     return -1;
   }
+  /* ---------- 2 本の指で拡大・縮小と移動（2026-12-20） ----------
+     指が 2 本になったら、1 本目で描いている途中のものは取り消して、拡大・縮小にする。
+     指の間の広がりで倍率を変え、2 本の指の真ん中の点が指についてくるように図を動かす。片方の指を離したら、残りの指は離すまで使わない */
+  function plTpCount() { var n = 0, k; for (k in PE.tp) if (PE.tp.hasOwnProperty(k)) n++; return n; }
+  function plPtDist(a, b) { return Math.sqrt(plSq(a.px - b.px) + plSq(a.py - b.py)); }
+  function plRevert(d) {
+    if (!S.cur) return;
+    if (d.kind === 'orbit') { S.cur.plan.view.yaw = d.yaw; S.cur.plan.view.pitch = d.pitch; return; }
+    if (d.kind === 'bgmove') { var bg = plBgOf(S.cur); if (bg) { bg.x = d.bg0.x; bg.y = d.bg0.y; } return; }
+    if (d.before) S.cur.plan.items = JSON.parse(d.before);
+  }
+  function plPinchStart() {
+    var d = PE.drag, ids = [], k, a, b;
+    for (k in PE.tp) if (PE.tp.hasOwnProperty(k)) ids.push(k);
+    if (d) { PE.drag = null; PE.pid = null; plRevert(d); }
+    a = PE.tp[ids[0]]; b = PE.tp[ids[1]];
+    var mid = { px: (a.px + b.px) / 2, py: (a.py + b.py) / 2 };
+    PE.pinch = { ids: ids, d0: Math.max(10, plPtDist(a, b)), z0: PE.mode === '3d' ? PE.zoom3 : PE.zoom, wm: PE.mode === '3d' ? null : plWorldPt(plT(), mid) };
+    drawPlanNow();
+  }
+  function plPinchMove() {
+    var P = PE.pinch, a = PE.tp[P.ids[0]], b = PE.tp[P.ids[1]];
+    if (!a || !b) return;
+    var z = Math.max(PL_ZOOMS[0], Math.min(PL_ZOOMS[PL_ZOOMS.length - 1], P.z0 * plPtDist(a, b) / P.d0));
+    if (PE.mode === '3d') { PE.zoom3 = z; drawPlanNow(); return; }
+    var wd = PE.world, sc = Math.min(PE.W / (wd.x1 - wd.x0), PE.H / (wd.y1 - wd.y0)) * z, mx = (a.px + b.px) / 2, my = (a.py + b.py) / 2;
+    PE.zoom = z; PE.cx = P.wm.x - mx / sc + PE.W / (2 * sc); PE.cy = P.wm.y - my / sc + PE.H / (2 * sc);
+    drawPlanNow();
+  }
   function plDown(ev) {
-    if (!S.cur || PE.drag) return; // 2本目の指は使わない
+    if (!S.cur) return;
+    if (ev.pointerType === 'touch' && ev.pointerId != null) {
+      PE.tp[ev.pointerId] = plPoint(ev);
+      try { $('plCanvas').setPointerCapture(ev.pointerId); } catch (e) {}
+      if (ev.preventDefault) ev.preventDefault();
+      var nt = plTpCount();
+      if (nt === 2) { plPinchStart(); return; }
+      if (nt > 2 || PE.pinch || PE.pinchRest) return;
+    }
+    if (PE.drag) return; // 3 本目の指は使わない
     if (ev.pointerType === 'mouse' && ev.button > 0) return;
     var p = plPoint(ev);
     if (ev.pointerId != null) { PE.pid = ev.pointerId; try { $('plCanvas').setPointerCapture(ev.pointerId); } catch (e) {} }
     if (ev.preventDefault) ev.preventDefault();
     if (PE.mode === '3d') { PE.drag = { kind: 'orbit', px: p.px, py: p.py, yaw: S.cur.plan.view.yaw, pitch: S.cur.plan.view.pitch, moved: false }; return; }
-    var T = plT(), w = plWorldPt(T, p), items = plItems(S.cur, PE.fl);
+    var T = plT(), w = plWorldPt(T, p), items = plItems(S.cur, PE.fl), bgd = plBgOf(S.cur);
+    // 下絵を動かす・大きさを合わせる（2026-12-20）
+    if (PE.bgMode && bgd) { PE.drag = { kind: PE.bgMode === 'move' ? 'bgmove' : 'bgcal', px: p.px, py: p.py, w0: w, w: w, bg0: { x: bgd.x, y: bgd.y }, moved: false }; return; }
     var d = { kind: 'new', px: p.px, py: p.py, w0: w, w: w, pts: [[w.x, w.y]], before: JSON.stringify(S.cur.plan.items), moved: false };
     if (PE.tool === 'sel') {
       var cur = plById(PE.sel), hi = cur && (cur.fl || 1) === PE.fl ? plHandleAt(cur, p, T) : -1, hit;
@@ -4085,6 +4189,10 @@ table.pl-prop input.wide { width: 100%; }
     drawPlanNow();
   }
   function plMove(ev) {
+    if (ev.pointerType === 'touch' && ev.pointerId != null && PE.tp[ev.pointerId]) {
+      PE.tp[ev.pointerId] = plPoint(ev);
+      if (PE.pinch) { if (ev.preventDefault) ev.preventDefault(); plPinchMove(); return; }
+    }
     var d = PE.drag;
     if (!d || !$('plCanvas')) return;
     if (ev.pointerId != null && PE.pid != null && ev.pointerId !== PE.pid) return;
@@ -4098,6 +4206,8 @@ table.pl-prop input.wide { width: 100%; }
     }
     var T = plT(), w = plWorldPt(T, p);
     d.w = w;
+    if (d.kind === 'bgmove') { var bgm = plBgOf(S.cur); if (bgm) { bgm.x = Math.round(d.bg0.x + w.x - d.w0.x); bgm.y = Math.round(d.bg0.y + w.y - d.w0.y); } drawPlanNow(); return; }
+    if (d.kind === 'bgcal') return;
     if (d.kind === 'pan') { PE.cx = d.cx - (p.px - d.px) / T.sc; PE.cy = d.cy - (p.py - d.py) / T.sc; }
     else if (d.kind === 'move' && d.moved) plApplyMove(d, w);
     else if (d.kind === 'handle') plApplyHandle(d, w);
@@ -4180,6 +4290,11 @@ table.pl-prop input.wide { width: 100%; }
     if (it.x1 === it.x2 && it.y1 === it.y2) { it.x1 = o.x1; it.y1 = o.y1; it.x2 = o.x2; it.y2 = o.y2; }
   }
   function plUp(ev) {
+    if (ev && ev.pointerId != null && PE.tp[ev.pointerId]) {
+      delete PE.tp[ev.pointerId];
+      if (PE.pinch) { PE.pinch = null; PE.pinchRest = plTpCount() > 0; updatePlControls(); return; }
+      if (PE.pinchRest) { PE.pinchRest = plTpCount() > 0; return; }
+    }
     var d = PE.drag;
     if (!d) return;
     if (ev && ev.pointerId != null && PE.pid != null && ev.pointerId !== PE.pid) return;
@@ -4188,26 +4303,185 @@ table.pl-prop input.wide { width: 100%; }
     var c = S.cur;
     if (!c || !$('plCanvas')) return;
     if (d.kind === 'orbit') { if (d.moved) markDirty(); return; }
+    if (d.kind === 'bgmove') { if (d.moved) { markDirty(); plWorldCheck(); } drawPlanNow(); return; }
+    if (d.kind === 'bgcal') { plBgCalPoint(d.w); return; }
     if (d.kind === 'pan') { drawPlanNow(); return; }
     if (d.kind === 'move' && d.item.t === 'door') plSnapDoorLine(d.item);
     if (d.kind === 'new') plCreate(d);
     if (JSON.stringify(c.plan.items) !== d.before) { plPushUndo(d.before); markDirty(); }
     plAfterChange();
   }
-  function plCancel() {
+  function plCancel(ev) {
+    if (ev && ev.pointerId != null && PE.tp[ev.pointerId]) {
+      delete PE.tp[ev.pointerId];
+      if (PE.pinch) { PE.pinch = null; PE.pinchRest = plTpCount() > 0; return; }
+    }
     var d = PE.drag;
     PE.drag = null; PE.pid = null;
-    if (d && d.before && S.cur && d.kind !== 'orbit') S.cur.plan.items = JSON.parse(d.before);
+    if (d) plRevert(d);
     drawPlanNow();
   }
-  function plPushUndo(before) { PE.undo.push(before); if (PE.undo.length > 40) PE.undo.shift(); PE.editFor = null; }
+  function plWorldCheck() {
+    var w = plWorld(S.cur), o = PE.world;
+    if (!o || w.x0 !== o.x0 || w.y0 !== o.y0 || w.x1 !== o.x1 || w.y1 !== o.y1) sizePlanCanvas();
+  }
+  // 複製（2026-12-20）：部屋・家具は右隣、戸は同じ壁の隣、ほかは半マスずらす
+  function plDup(it) {
+    var o = JSON.parse(JSON.stringify(it)), G = PL_GRID, L, k;
+    o.id = uid();
+    if (o.t === 'room' || o.t === 'fix') o.x += o.w;
+    else if (o.t === 'door') { L = Math.abs(o.x2 - o.x1) + Math.abs(o.y2 - o.y1); if (o.y1 === o.y2) { o.x1 += L; o.x2 += L; } else { o.y1 += L; o.y2 += L; } }
+    else if (o.t === 'rail') { if (o.y1 === o.y2 && o.x1 !== o.x2) { o.y1 += G; o.y2 += G; } else { o.x1 += G; o.x2 += G; } }
+    else if (o.t === 'route') for (k = 0; k < o.pts.length; k++) o.pts[k] = [o.pts[k][0] + G, o.pts[k][1] + G];
+    else if (o.t === 'label') o.y += G;
+    else o.x += G;
+    return o;
+  }
+  /* ---------- 下絵（図面の写真。2026-12-20） ----------
+     家族が持っている図面などの写真を、間取りの下に薄く敷いて上からなぞる。階ごとに 1 枚（plan.bg["1"]・["2"]）。
+     写真は縮小し直して（位置情報は残らない）訪問データに入れる。印刷・PDF・立体図には出さない。
+     大きさは、写真の上で長さのわかる 2 点を押して長さを入れると合う（mpp：写真の 1 画素が何 mm か） */
+  function plBgOf(c) { return c && c.plan && c.plan.bg ? c.plan.bg[String(PE.fl)] || null : null; }
+  function plBgImage(bg) {
+    if (PE.bgImgSrc !== bg.src) {
+      var img = new Image();
+      PE.bgImgSrc = bg.src; PE.bgImg = img;
+      img.onload = function () { if (PE.bgImg === img) drawPlanNow(); };
+      img.src = bg.src;
+    }
+    return PE.bgImg && PE.bgImg.complete && PE.bgImg.naturalWidth ? PE.bgImg : null;
+  }
+  function plDrawBg(ctx, bg, X, Y, sc) {
+    var img = plBgImage(bg);
+    if (!img) return;
+    ctx.save(); ctx.globalAlpha = bg.op || 0.45;
+    try { ctx.drawImage(img, X(bg.x), Y(bg.y), bg.iw * bg.mpp * sc, bg.ih * bg.mpp * sc); } catch (e) {}
+    ctx.restore();
+  }
+  function plDrawBgPts(ctx, T) {
+    var q = [], i, x, y;
+    ctx.save(); ctx.strokeStyle = '#db2777'; ctx.fillStyle = '#db2777'; ctx.lineWidth = 2; ctx.font = 'bold 13px ' + PL_FONT;
+    for (i = 0; i < PE.bgPts.length; i++) {
+      x = (PE.bgPts[i].x - T.vx) * T.sc; y = (PE.bgPts[i].y - T.vy) * T.sc; q.push([x, y]);
+      ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+      plLine(ctx, x - 13, y, x + 13, y); plLine(ctx, x, y - 13, x, y + 13);
+      ctx.fillText(String(i + 1), x + 10, y - 10);
+    }
+    if (q.length === 2) { plDash(ctx, [6, 4]); plLine(ctx, q[0][0], q[0][1], q[1][0], q[1][1]); plDash(ctx, []); }
+    ctx.restore();
+  }
+  function plBgCalPoint(w) {
+    if (PE.bgPts.length >= 2) PE.bgPts = [];
+    PE.bgPts.push({ x: w.x, y: w.y });
+    drawPlanNow(); renderPlBg();
+    if (PE.bgPts.length === 2 && $('plBgLen')) try { $('plBgLen').focus(); } catch (e) {}
+  }
+  function renderPlBg() {
+    var el = $('plBgCard'), c = S.cur, h = '<h3>下絵（図面の写真）</h3>', i, cur = 1, msg = '';
+    if (!el || !c) return;
+    var bg = plBgOf(c);
+    if (!bg) {
+      el.innerHTML = h + '<p class="note">家族が持っている図面やチラシの写真を薄く敷いて、上からなぞれます。下絵は印刷・PDF・立体図には出ません。写真は小さくし直して（位置情報は残りません）、この訪問の ' + PE.fl + '階に保存します（書き出したファイルにも入ります）。氏名や住所が写っているときは、写らないように撮ってください。</p>' +
+        '<button type="button" class="btn" data-pact="bgPick">図面の写真を選ぶ</button>';
+      return;
+    }
+    for (i = 0; i < PL_BG_OPS.length; i++) if (Math.abs(PL_BG_OPS[i] - bg.op) < 0.01) cur = i;
+    h += '<div class="pl-bar">濃さ：<span class="seg">';
+    for (i = 0; i < 3; i++) h += '<button type="button" data-pact="bgOp' + i + '"' + plOn(i === cur) + '>' + ['薄い', '普通', '濃い'][i] + '</button>';
+    h += '</span><span class="pl-zoom" id="plBgSize">下絵の幅：約 ' + (Math.round(bg.iw * bg.mpp / 100) / 10) + 'm</span></div>' +
+      '<div class="pl-tools"><button type="button" data-pact="bgMove"' + plOn(PE.bgMode === 'move') + '>下絵を動かす</button><button type="button" data-pact="bgCal"' + plOn(PE.bgMode === 'cal') + '>大きさを合わせる</button>' +
+      '<button type="button" data-pact="bgRot">90°回す</button><button type="button" data-pact="bgPick">写真を取り替える</button><button type="button" data-pact="bgDel">下絵を消す</button></div>';
+    if (PE.bgMode === 'move') msg = '図をドラッグすると、下絵が動きます。終わったら「下絵を動かす」をもう一度押すか、上の道具を選びます。';
+    else if (PE.bgMode === 'cal' && PE.bgPts.length < 2) msg = (PE.bgPts.length ? '1 点目を置きました。2 点目を押してください。' : '下絵の上で、長さのわかる 2 点を順に押してください（例：図面の壁の両端や、長さの書いてある線の両端）。拡大すると押しやすくなります。');
+    else if (!PE.bgMode) msg = PE.bgMsg || (bg.cal ? '大きさは合わせてあります（「大きさを合わせる」で合わせ直せます）。ずれているときは「下絵を動かす」で直せます。' : 'はじめに「大きさを合わせる」で、図面の上の長さのわかる 2 点を押して長さを入れると、方眼（1マス＝45.5cm）と大きさがそろいます。');
+    if (msg) h += '<p class="pl-hint" id="plBgMsg">' + esc(msg) + '</p>';
+    if (PE.bgMode === 'cal') h += '<div class="pl-bar">' + (PE.bgPts.length === 2 ? '2 点の間の長さ：<input type="text" inputmode="decimal" class="num" id="plBgLen" value="">cm <button type="button" class="btn mini" data-pact="bgCalGo">合わせる</button>' : '') +
+      '<button type="button" class="btn mini" data-pact="bgCalStop">やめる</button>' + (PE.bgPts.length === 2 ? '<div class="hint">1 点目が方眼の交点に来るように、下絵も動かします。押し直すときは、図をもう一度押します。</div>' : '') + '</div>';
+    el.innerHTML = h;
+  }
+  function plBgAct(a) {
+    var c = S.cur, fl = String(PE.fl), bg = plBgOf(c);
+    PE.bgMsg = '';
+    if (a === 'bgPick') { try { $('plBgInput').value = ''; } catch (e) {} $('plBgInput').click(); return; }
+    if (!bg) return;
+    if (a === 'bgOp0' || a === 'bgOp1' || a === 'bgOp2') { bg.op = PL_BG_OPS[+a.slice(4)]; markDirty(); }
+    else if (a === 'bgMove' || a === 'bgCal') { var m = a === 'bgMove' ? 'move' : 'cal'; PE.bgMode = PE.bgMode === m ? '' : m; PE.bgPts = []; }
+    else if (a === 'bgCalStop') { PE.bgMode = ''; PE.bgPts = []; }
+    else if (a === 'bgCalGo') {
+      var inp = $('plBgLen'), L = inp ? num(inp.value) : null, p1 = PE.bgPts[0], p2 = PE.bgPts[1], dd = p1 && p2 ? Math.sqrt(plSq(p2.x - p1.x) + plSq(p2.y - p1.y)) : 0;
+      if (L == null || L < 10) { if (inp) { inp.className = 'num bad'; try { inp.focus(); } catch (e) {} } return; }
+      if (dd < 1) return;
+      // 1 点目を動かさずに大きさを変え、そのあと 1 点目を近くの方眼の交点に合わせる
+      var ix = (p1.x - bg.x) / bg.mpp, iy = (p1.y - bg.y) / bg.mpp;
+      bg.mpp = bg.mpp * L * 10 / dd;
+      bg.x = Math.round(plSnap(p1.x, PL_GRID) - ix * bg.mpp); bg.y = Math.round(plSnap(p1.y, PL_GRID) - iy * bg.mpp);
+      bg.cal = true; PE.bgMode = ''; PE.bgPts = [];
+      PE.bgMsg = '大きさを合わせました（2 点の間＝' + fmtNum(L) + 'cm）。ずれているときは「下絵を動かす」で直せます。';
+      markDirty();
+    } else if (a === 'bgRot') {
+      var img = plBgImage(bg);
+      if (!img) return;
+      var cv = document.createElement('canvas'), g, data;
+      cv.width = bg.ih; cv.height = bg.iw; g = cv.getContext('2d');
+      g.translate(bg.ih, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0, bg.iw, bg.ih); // 右に 90°
+      try { data = cv.toDataURL('image/jpeg', 0.8); } catch (e) { freeCanvas(cv); return; }
+      freeCanvas(cv);
+      var ccx = bg.x + bg.iw * bg.mpp / 2, ccy = bg.y + bg.ih * bg.mpp / 2, t0 = bg.iw;
+      bg.iw = bg.ih; bg.ih = t0; bg.src = data;
+      bg.x = Math.round(ccx - bg.iw * bg.mpp / 2); bg.y = Math.round(ccy - bg.ih * bg.mpp / 2);
+      PE.bgPts = []; if (PE.bgMode === 'cal') PE.bgMode = '';
+      markDirty();
+    } else if (a === 'bgDel') {
+      if (!confirm('この階（' + PE.fl + '階）の下絵を消します。よろしいですか？（描いた間取りは消えません）')) return;
+      delete c.plan.bg[fl];
+      var any = false, k;
+      for (k in c.plan.bg) if (c.plan.bg.hasOwnProperty(k)) any = true;
+      if (!any) delete c.plan.bg;
+      PE.bgMode = ''; PE.bgPts = [];
+      markDirty();
+    } else return;
+    plWorldCheck(); drawPlanNow(); renderPlBg();
+  }
+  // 選んだ写真を縮小し直して（Exif は残らない）、この階の下絵にする
+  function plBgLoadFile(file) {
+    var c = S.cur, fl = String(PE.fl);
+    if (!file || !c) return;
+    var URLo = window.URL || window.webkitURL, url = URLo.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(1, 1600 / Math.max(w, h)), cw = Math.round(w * k), ch = Math.round(h * k), data;
+      try {
+        var cv = document.createElement('canvas'), g;
+        cv.width = cw; cv.height = ch; g = cv.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch); g.drawImage(img, 0, 0, cw, ch);
+        data = cv.toDataURL('image/jpeg', 0.75);
+        freeCanvas(cv);
+      } catch (e) { URLo.revokeObjectURL(url); showBanner('err', '写真を読み込めませんでした（' + ((e && e.name) || 'エラー') + '）'); return; }
+      URLo.revokeObjectURL(url);
+      if (S.cur !== c) return;
+      // 取り替えるときは前の下絵の幅と真ん中に、はじめては描いた範囲の 9 割の幅で真ん中に置く
+      var old = c.plan.bg ? c.plan.bg[fl] : null, ww, cx, cy;
+      if (old) { ww = old.iw * old.mpp; cx = old.x + ww / 2; cy = old.y + old.ih * old.mpp / 2; }
+      else { var wd = plWorldOf(c, false); ww = (wd.x1 - wd.x0) * 0.9; cx = (wd.x0 + wd.x1) / 2; cy = (wd.y0 + wd.y1) / 2; }
+      var mpp = ww / cw;
+      if (!c.plan.bg) c.plan.bg = {};
+      c.plan.bg[fl] = { src: data, iw: cw, ih: ch, x: Math.round(cx - cw * mpp / 2), y: Math.round(cy - ch * mpp / 2), mpp: mpp, op: old ? old.op : PL_BG_OPS[1], cal: old ? !!old.cal : false };
+      if (String(PE.fl) === fl) { PE.bgMode = 'cal'; PE.bgPts = []; } // 続けて大きさを合わせる
+      PE.bgMsg = '';
+      markDirty();
+      if (S.tab === 'plan' && $('plCanvas')) { plWorldCheck(); drawPlanNow(); renderPlBg(); }
+    };
+    img.onerror = function () { URLo.revokeObjectURL(url); showBanner('err', 'この形式の画像は読み込めません（' + (file.type || '形式不明') + '）'); };
+    img.src = url;
+  }
+  function plPushUndo(before) { PE.undo.push(before); if (PE.undo.length > 40) PE.undo.shift(); PE.editFor = null; PE.redo = []; }
   function plAfterChange() {
     var w = plWorld(S.cur), o = PE.world;
     if (!o || w.x0 !== o.x0 || w.y0 !== o.y0 || w.x1 !== o.x1 || w.y1 !== o.y1) sizePlanCanvas();
     drawPlanNow();
     renderPlPanel();
-    var ub = $('plUndo');
+    var ub = $('plUndo'), rb = $('plRedo');
     if (ub) ub.disabled = !PE.undo.length;
+    if (rb) rb.disabled = !PE.redo.length;
   }
   // 戸を置く線：近くの部屋の辺（なければ 227.5mm のグリッド）
   function plNearLine(c, hz, mid, a, b) {
@@ -4238,10 +4512,9 @@ table.pl-prop input.wide { width: 100%; }
     if (t === 'room') {
       var ax = plSnap(w0.x, PL_GRID), ay = plSnap(w0.y, PL_GRID), bx = plSnap(w1.x, PL_GRID), by = plSnap(w1.y, PL_GRID);
       var rname = PE.roomName === PL_FREE ? trim(PE.roomFree) : PE.roomName;
-      if (!tap && Math.abs(bx - ax) >= PL_GRID && Math.abs(by - ay) >= PL_GRID) {
-        it = { t: 'room', x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay), name: rname };
-        if (PE.roomName === PL_FREE) plRemember('room', rname);
-      }
+      if (plTpl()) { var tr = plTplRect(w1); it = { t: 'room', x: tr.x, y: tr.y, w: tr.w, h: tr.h, name: rname }; } // ひな形：押した（離した）所に置く
+      else if (!tap && Math.abs(bx - ax) >= PL_GRID && Math.abs(by - ay) >= PL_GRID) it = { t: 'room', x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay), name: rname };
+      if (it && PE.roomName === PL_FREE) plRemember('room', rname);
     } else if (t === 'door') {
       var sd = tap ? null : plSnapDoor(c, w0, w1);
       if (sd) it = { t: 'door', x1: sd.x1, y1: sd.y1, x2: sd.x2, y2: sd.y2, kind: PE.doorKind, sw: 0 };
@@ -4342,7 +4615,8 @@ table.pl-prop input.wide { width: 100%; }
       h += row('高さ', txt('cm', it.cm, 'num' + (badNum(it.cm) ? ' bad' : '')) + '<span class="unit">cm</span>') + row('メモ', txt('note', it.note) + '<div class="hint">例：上がり框</div>') + posRow('xy');
     } else if (it.t === 'route') h += row('説明', txt('lb', it.lb) + '<div class="hint">例：夜間のトイレへの動線</div>');
     else if (it.t === 'label') h += row('文字', txt('text', it.text));
-    h += '</table><button type="button" class="btn warn" data-pact="del">削除する</button>';
+    h += '</table><button type="button" class="btn" data-pact="dup">複製する</button><button type="button" class="btn warn" data-pact="del">削除する</button>' +
+      '<div class="hint">複製すると、' + (it.t === 'room' ? '右隣に同じ大きさ・同じ名前の部屋ができます（中のものは複製しません）。同じ名前の部屋どうしは間の壁を描かないので、別の部屋にするときは名前を変えてください' : it.t === 'fix' ? '右隣に同じものができます' : it.t === 'door' ? '同じ壁の隣に同じ幅の戸ができます' : '少しずらした所に同じものができます') + '。</div>';
     el.innerHTML = h;
   }
   function plCustomHtml() {
@@ -4385,6 +4659,12 @@ table.pl-prop input.wide { width: 100%; }
         if (fb) { fb.disabled = !on; fb.placeholder = on ? (k === 'roomName' ? '例：リビング' : '例：洗面台（車椅子用）') : '（自由に入れるときだけ）'; if (on && ev.type === 'change') try { fb.focus(); } catch (e) {} }
       }
       else if (k === 'roomFree' || k === 'fixFree') PE[k] = t.value;
+      else if (k === 'roomTpl') {
+        PE.roomTpl = t.value;
+        var tp0 = plTpl();
+        if (tp0 && tp0.name) PE.roomName = tp0.name;
+        if (ev.type === 'change') plRenderOpts(); // 名前の欄と「向きを変える」を合わせる（選ぶ途中の input では描き直さない）
+      }
       else if (k === 'doorKind') PE.doorKind = t.value;
       else if (k === 'railEx') PE.railEx = t.value === '既存';
       else if (k === 'carry') { PE.carry = !!t.checked; renderPlPanel(); }
@@ -4437,14 +4717,18 @@ table.pl-prop input.wide { width: 100%; }
     var c = S.cur, v, it, i, z;
     if (!c) return;
     if (a === 'desel') { PE.sel = null; PE.editFor = null; drawPlanNow(); renderPlPanel(); return; }
+    if (a === 'tplTurn') { PE.roomTurn = !PE.roomTurn; plRenderOpts(); return; }
+    if (a.indexOf('bg') === 0) { plBgAct(a); return; }
     v = c.plan.view; it = plById(PE.sel);
-    if (a === 'fl1' || a === 'fl2') { PE.fl = a === 'fl1' ? 1 : 2; PE.sel = null; PE.zoom = 1; renderPlan(); return; }
+    if (a === 'fl1' || a === 'fl2') { PE.fl = a === 'fl1' ? 1 : 2; PE.sel = null; PE.zoom = 1; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; renderPlan(); return; }
     if (a === 'm2d' || a === 'm3d') { PE.mode = a === 'm2d' ? '2d' : '3d'; PE.drag = null; renderPlan(); return; }
     if (a === 'zin' || a === 'zout' || a === 'zfit') {
+      // 2 本指で途中の倍率になっていても、ボタンは次の段階へ。「全体」は 100%
       var cur = PE.mode === '3d' ? PE.zoom3 : PE.zoom;
-      for (i = 0, z = 0; i < PL_ZOOMS.length; i++) if (PL_ZOOMS[i] <= cur + 0.01) z = i;
-      z = a === 'zfit' ? 0 : Math.max(0, Math.min(PL_ZOOMS.length - 1, z + (a === 'zin' ? 1 : -1)));
-      if (PE.mode === '3d') PE.zoom3 = PL_ZOOMS[z]; else PE.zoom = PL_ZOOMS[z];
+      z = 1;
+      if (a === 'zin') { z = PL_ZOOMS[PL_ZOOMS.length - 1]; for (i = PL_ZOOMS.length - 1; i >= 0; i--) if (PL_ZOOMS[i] > cur + 0.01) z = PL_ZOOMS[i]; }
+      else if (a === 'zout') { z = PL_ZOOMS[0]; for (i = 0; i < PL_ZOOMS.length; i++) if (PL_ZOOMS[i] < cur - 0.01) z = PL_ZOOMS[i]; }
+      if (PE.mode === '3d') PE.zoom3 = z; else PE.zoom = z;
       drawPlanNow(); return;
     }
     if (a === 'print') {
@@ -4465,9 +4749,11 @@ table.pl-prop input.wide { width: 100%; }
       return;
     }
     var before = JSON.stringify(c.plan.items);
-    if (a === 'undo') {
-      if (!PE.undo.length) return;
-      c.plan.items = JSON.parse(PE.undo.pop()); PE.sel = null; PE.editFor = null;
+    if (a === 'undo' || a === 'redo') {
+      var from = a === 'undo' ? PE.undo : PE.redo, to = a === 'undo' ? PE.redo : PE.undo;
+      if (!from.length) return;
+      to.push(before); if (to.length > 40) to.shift();
+      c.plan.items = JSON.parse(from.pop()); PE.sel = null; PE.editFor = null;
       markDirty(); plAfterChange(); return;
     }
     if (a === 'clear') {
@@ -4482,6 +4768,7 @@ table.pl-prop input.wide { width: 100%; }
       var cx = it.x + it.w / 2, cy = it.y + it.h / 2, w0 = it.w;
       it.w = it.h; it.h = w0; it.x = plSnap(cx - it.w / 2, PL_FINE); it.y = plSnap(cy - it.h / 2, PL_FINE); it.r = ((it.r || 0) + 1) % 4;
     } else if (a === 'swing' && it && it.t === 'door') it.sw = ((it.sw || 0) + 1) % 4;
+    else if (a === 'dup' && it) { var cp = plDup(it); c.plan.items.push(cp); PE.sel = cp.id; }
     else return;
     plPushUndo(before);
     markDirty();
@@ -5099,7 +5386,7 @@ table.pl-prop input.wide { width: 100%; }
       if ((el = findUp(t, 'data-tab', document.body))) { goTab(el.getAttribute('data-tab')); return; }
       if ((el = findUp(t, 'data-goto', document.body))) { goTab(el.getAttribute('data-goto')); return; }
       if ($('editor').style.display === 'block') return;
-      if ((el = findUp(t, 'data-ptool', document.body))) { PE.tool = el.getAttribute('data-ptool'); PE.drag = null; renderPlan(); return; }
+      if ((el = findUp(t, 'data-ptool', document.body))) { PE.tool = el.getAttribute('data-ptool'); PE.drag = null; PE.bgMode = ''; PE.bgPts = []; renderPlan(); return; }
       if ((el = findUp(t, 'data-pact', document.body))) { if (!el.disabled) planAct(el.getAttribute('data-pact')); return; }
       if ((el = findUp(t, 'data-plforget', document.body))) {
         var pf = el.getAttribute('data-plforget'), pq = pf.indexOf('|'), pk = pf.slice(0, pq), pn = pf.slice(pq + 1);
@@ -5189,6 +5476,7 @@ table.pl-prop input.wide { width: 100%; }
     $('camInput').onchange = function () { lsDel('kaoku_cam'); addPhotos(this.files, S.pending || { loc: S.curLoc, field: '' }); };
     $('pickInput').onchange = function () { lsDel('kaoku_cam'); addPhotos(this.files, S.pending || { loc: S.curLoc, field: '' }); };
     $('importInput').onchange = function () { importFile(this.files && this.files[0]); };
+    $('plBgInput').onchange = function () { plBgLoadFile(this.files && this.files[0]); };
 
     // 書き込み画面
     $('edClose').onclick = closeEditor;
