@@ -1,5 +1,5 @@
 'use strict';
-var CACHE_NAME = 'kaoku-hyoka-pwa-58e8d39828bb';
+var CACHE_NAME = 'kaoku-hyoka-pwa-26f938364297';
 var ASSETS = [
   './',
   './index.html',
