@@ -3459,7 +3459,7 @@ table.pl-prop input.wide { width: 100%; }
      計測した図面ではなく、説明のための略図として扱う（寸法は目安）
      ========================================================== */
   var PL_GRID = 455, PL_FINE = 227.5, PL_FONT = '"Meiryo","Hiragino Sans","Noto Sans JP",sans-serif';
-  var ROOM_NAMES = ['玄関', 'ポーチ', 'ホール', '廊下', 'トイレ', '洗面所', '洗面脱衣', '浴室', '寝室', '居間', 'リビング', 'LDK', '台所', '食堂', '和室', '洋室', '階段', '納戸', '縁側', '勝手口'];
+  var ROOM_NAMES = ['玄関', 'ポーチ', 'ホール', '廊下', 'トイレ', '洗面所', '洗面脱衣', '浴室', '寝室', '居間', 'リビング', 'LDK', '台所', '食堂', '和室', '洋室', '階段', '納戸', '縁側', '勝手口', 'バルコニー', 'ベランダ'];
   // 家具・設備。w・h：置いたときの大きさ（mm）、z：3D の高さ（mm）、c：色
   var FIX_KINDS = [
     { k: 'ベッド', w: 1000, h: 2000, z: 450, c: '#c7d2fe' },
@@ -3541,12 +3541,41 @@ table.pl-prop input.wide { width: 100%; }
     { k: 'j3', n: '3畳', w: 1820, h: 2730 }, { k: 'j45', n: '4.5畳', w: 2730, h: 2730 }, { k: 'j6', n: '6畳', w: 2730, h: 3640 },
     { k: 'j8', n: '8畳', w: 3640, h: 3640 }, { k: 'j10', n: '10畳', w: 3640, h: 4550 }, { k: 'j12', n: '12畳', w: 3640, h: 5460 }
   ];
+  // 家のひな形（2026-12-22。SPEC 9.2）：よくある家の形を、部屋と戸まで一度に置く。1マス＝455mm の数で持つ（x・y・幅・奥行、戸は両端）。
+  // 1 階用は fl: 1、2 階用は fl: 2。2 階用の階段は、1 階用の f1 の階段と同じ所にある（重ねると上下がそろう）。
+  // 隣り合う部屋は名前を変える（同じ名前だと間の壁を描かない）。廊下の L 字だけは、わざと同じ名前で 2 つに分けている
+  var PL_HOUSE_TPLS = [
+    { k: 'f1', fl: 1, n: '2階建ての1階（LDK＋和室・約16坪）',
+      rooms: [['LDK', 0, 0, 12, 8], ['和室', 12, 0, 6, 8], ['廊下', 0, 8, 16, 2], ['階段', 16, 8, 2, 6], ['浴室', 0, 10, 4, 4], ['洗面脱衣', 4, 10, 4, 4], ['トイレ', 8, 10, 3, 4], ['玄関', 11, 10, 5, 4], ['ポーチ', 12, 14, 4, 2]],
+      doors: [['開口のみ', 16, 8, 16, 10], ['開き戸', 10, 8, 12, 8], ['引き戸', 13, 8, 15, 8], ['引き戸', 12, 2, 12, 6], ['引き戸', 5, 10, 7, 10], ['折れ戸', 4, 11, 4, 13], ['開き戸', 8, 10, 10, 10], ['開口のみ', 12, 10, 16, 10], ['開き戸', 13, 14, 15, 14]] },
+    { k: 'f2', fl: 1, n: '平屋（3LDK・約21坪）',
+      rooms: [['LDK', 0, 0, 12, 8], ['和室', 12, 0, 6, 8], ['浴室', 18, 0, 4, 4], ['洗面脱衣', 18, 4, 4, 4], ['洋室', 0, 8, 6, 8], ['廊下', 6, 8, 16, 2], ['寝室', 6, 10, 8, 6], ['トイレ', 14, 10, 2, 4], ['玄関', 16, 10, 4, 4], ['納戸', 20, 10, 2, 4], ['ポーチ', 16, 14, 4, 2]],
+      doors: [['開き戸', 8, 8, 10, 8], ['引き戸', 14, 8, 16, 8], ['引き戸', 12, 2, 12, 6], ['引き戸', 19, 8, 21, 8], ['折れ戸', 19, 4, 21, 4], ['開き戸', 6, 8, 6, 10], ['引き戸', 7, 10, 9, 10], ['開き戸', 14, 10, 16, 10], ['開口のみ', 16, 10, 20, 10], ['開き戸', 17, 14, 19, 14], ['開き戸', 20, 10, 22, 10]] },
+    { k: 'f3', fl: 1, n: 'マンション（3LDK・中廊下・約21坪）',
+      rooms: [['寝室', 0, 0, 6, 7], ['玄関', 6, 0, 4, 4], ['洋室', 10, 0, 6, 7], ['廊下', 6, 4, 2, 9], ['廊下', 8, 4, 2, 3], ['浴室', 0, 7, 4, 3], ['トイレ', 4, 7, 2, 3], ['納戸', 0, 10, 2, 3], ['洗面脱衣', 2, 10, 4, 3], ['和室', 8, 7, 8, 6], ['LDK', 0, 13, 16, 8], ['バルコニー', 0, 21, 16, 2]],
+      doors: [['開き戸', 7, 0, 9, 0], ['開口のみ', 6, 4, 10, 4], ['開き戸', 6, 5, 6, 7], ['開き戸', 10, 5, 10, 7], ['開き戸', 6, 8, 6, 10], ['引き戸', 6, 11, 6, 13], ['折れ戸', 2, 10, 4, 10], ['開き戸', 2, 11, 2, 13], ['引き戸', 8, 8, 8, 10], ['開き戸', 6, 13, 8, 13], ['引き戸', 10, 13, 14, 13], ['引き戸', 4, 21, 12, 21]] },
+    { k: 'f4', fl: 1, n: '団地・公営住宅（2DK・約13坪）',
+      rooms: [['玄関', 0, 0, 3, 3], ['トイレ', 3, 0, 2, 3], ['洗面所', 5, 0, 3, 3], ['浴室', 8, 0, 4, 3], ['台所', 0, 3, 12, 6], ['和室', 0, 9, 6, 8], ['寝室', 6, 9, 6, 8], ['ベランダ', 0, 17, 12, 2]],
+      doors: [['開き戸', 0, 0, 2, 0], ['開口のみ', 0, 3, 3, 3], ['開き戸', 3, 3, 5, 3], ['開き戸', 5, 3, 7, 3], ['開き戸', 8, 1, 8, 3], ['引き戸', 1, 9, 5, 9], ['引き戸', 7, 9, 11, 9], ['引き戸', 6, 11, 6, 15], ['引き戸', 1, 17, 5, 17], ['引き戸', 7, 17, 11, 17]] },
+    { k: 'f5', fl: 1, n: '古い和風住宅（続き間・縁側・約19坪）',
+      rooms: [['玄関', 0, 0, 4, 6], ['台所', 4, 0, 6, 6], ['洗面脱衣', 10, 2, 4, 4], ['浴室', 14, 2, 4, 4], ['トイレ', 18, 2, 2, 4], ['廊下', 0, 6, 20, 2], ['居間', 0, 8, 6, 8], ['和室', 6, 8, 8, 8], ['寝室', 14, 8, 6, 8], ['縁側', 0, 16, 20, 2]],
+      doors: [['引き戸', 0, 1, 0, 5], ['開口のみ', 0, 6, 4, 6], ['引き戸', 6, 6, 8, 6], ['引き戸', 11, 6, 13, 6], ['引き戸', 14, 3, 14, 5], ['開き戸', 18, 6, 20, 6], ['引き戸', 2, 8, 4, 8], ['引き戸', 8, 8, 10, 8], ['引き戸', 16, 8, 18, 8], ['引き戸', 6, 10, 6, 14], ['引き戸', 14, 10, 14, 14], ['引き戸', 1, 16, 5, 16], ['引き戸', 7, 16, 13, 16], ['引き戸', 15, 16, 19, 16]] },
+    { k: 's1', fl: 2, n: '2階・洋室3＋トイレ',
+      rooms: [['バルコニー', 0, -2, 14, 2], ['寝室', 0, 0, 8, 8], ['洋室', 8, 0, 6, 8], ['納戸', 14, 0, 4, 6], ['廊下', 14, 6, 4, 2], ['廊下', 6, 8, 10, 2], ['階段', 16, 8, 2, 6], ['和室', 0, 8, 6, 6], ['納戸', 6, 10, 4, 4], ['洗面所', 10, 10, 4, 4], ['トイレ', 14, 10, 2, 4]],
+      doors: [['引き戸', 2, 0, 6, 0], ['引き戸', 9, 0, 13, 0], ['開き戸', 6, 8, 8, 8], ['開き戸', 10, 8, 12, 8], ['開き戸', 15, 6, 17, 6], ['開口のみ', 16, 8, 18, 8], ['引き戸', 6, 8, 6, 10], ['開き戸', 7, 10, 9, 10], ['引き戸', 11, 10, 13, 10], ['開き戸', 14, 10, 16, 10]] },
+    { k: 's2', fl: 2, n: '2階・和室2間（トイレなし）',
+      rooms: [['ベランダ', 0, -3, 14, 3], ['和室', 0, 0, 8, 8], ['寝室', 8, 0, 6, 8], ['納戸', 14, 0, 2, 8], ['廊下', 0, 8, 16, 2], ['階段', 16, 8, 2, 6]],
+      doors: [['引き戸', 2, 0, 6, 0], ['引き戸', 9, 0, 13, 0], ['引き戸', 8, 2, 8, 6], ['開き戸', 14, 8, 16, 8], ['開口のみ', 16, 8, 16, 10], ['引き戸', 2, 8, 4, 8], ['引き戸', 10, 8, 12, 8]] },
+    { k: 's3', fl: 2, n: '2階リビング・二世帯の子世帯（水回りあり）',
+      rooms: [['バルコニー', 0, -2, 12, 2], ['LDK', 0, 0, 12, 8], ['洋室', 12, 0, 6, 6], ['廊下', 12, 6, 6, 2], ['廊下', 6, 8, 10, 2], ['階段', 16, 8, 2, 6], ['納戸', 0, 8, 6, 2], ['浴室', 0, 10, 4, 4], ['洗面脱衣', 4, 10, 4, 4], ['納戸', 8, 10, 6, 4], ['トイレ', 14, 10, 2, 4]],
+      doors: [['引き戸', 3, 0, 9, 0], ['開き戸', 12, 6, 12, 8], ['開き戸', 13, 6, 15, 6], ['開口のみ', 16, 8, 18, 8], ['開き戸', 6, 8, 6, 10], ['引き戸', 6, 10, 8, 10], ['折れ戸', 4, 11, 4, 13], ['開き戸', 10, 10, 12, 10], ['開き戸', 14, 10, 16, 10]] }
+  ];
   var PL_BG_OPS = [0.25, 0.45, 0.7]; // 下絵の濃さ（薄い・普通・濃い）
   var PL_WALL = '#efe9df', PL_WALLTOP = '#5f574d', PL_LIGHT = [0.35, 0.55, 0.76];
   // 編集の状態（訪問データには入れない）
   var PE = { caseObj: null, tool: 'sel', fl: 1, mode: '2d', sel: null, drag: null, pid: null, zoom: 1, zoom3: 1, cx: 0, cy: 0, undo: [], editFor: null,
     roomName: '', roomFree: '', doorKind: '開き戸', railEx: false, fixKind: 'ベッド', fixFree: '', carry: true, numBase: null, W: 0, H: 0, dpr: 1, world: null, wrapW: 0,
-    roomTpl: '', roomTurn: false, redo: [], tp: {}, pinch: null, pinchRest: false, bgMode: '', bgPts: [], bgImg: null, bgImgSrc: '', bgMsg: '' };
+    roomTpl: '', roomTurn: false, house: '', houseMsg: '', redo: [], tp: {}, pinch: null, pinchRest: false, bgMode: '', bgPts: [], bgImg: null, bgImgSrc: '', bgMsg: '' };
   function newPlan() { return { items: [], view: { yaw: -30, pitch: 50, wallH: 1200 } }; }
   function plSnap(v, g) { return Math.round(v / g) * g; }
   function plSq(v) { return v * v; }
@@ -3602,7 +3631,7 @@ table.pl-prop input.wide { width: 100%; }
     var n = trim(name);
     if (/トイレ|浴室|洗面|脱衣/.test(n)) return '#dbeafe';
     if (/玄関|ポーチ|勝手口|土間/.test(n)) return '#efe3cf';
-    if (/廊下|ホール|縁側/.test(n)) return '#ebe9e3';
+    if (/廊下|ホール|縁側|バルコニー|ベランダ/.test(n)) return '#ebe9e3';
     if (/階段/.test(n)) return '#e4e4e7';
     if (/台所|食堂|キッチン/.test(n)) return '#fdf0c8';
     if (/和室|寝室/.test(n)) return '#e4efd5';
@@ -4155,7 +4184,7 @@ table.pl-prop input.wide { width: 100%; }
   function renderPlan() {
     var c = S.cur, h, i;
     if (!c) { needCase('tab-plan'); return; }
-    if (PE.caseObj !== c) { PE.caseObj = c; PE.undo = []; PE.redo = []; PE.sel = null; PE.zoom = 1; PE.zoom3 = 1; PE.fl = 1; PE.drag = null; PE.editFor = null; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; }
+    if (PE.caseObj !== c) { PE.caseObj = c; PE.undo = []; PE.redo = []; PE.sel = null; PE.zoom = 1; PE.zoom3 = 1; PE.fl = 1; PE.drag = null; PE.editFor = null; PE.houseMsg = ''; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; }
     PE.tp = {}; PE.pinch = null; PE.pinchRest = false; // 指の状態は、描き直した図には引き継がない
     h = '<div class="card no-print"><div class="pl-bar">' +
       '<span class="seg"><button type="button" data-pact="fl1"' + plOn(PE.fl === 1) + '>1階</button><button type="button" data-pact="fl2"' + plOn(PE.fl === 2) + '>2階</button></span>' +
@@ -4179,7 +4208,7 @@ table.pl-prop input.wide { width: 100%; }
       '<button type="button" class="btn" id="plZout" data-pact="zout">縮小</button><button type="button" class="btn" id="plZin" data-pact="zin">拡大</button><button type="button" class="btn" data-pact="zfit">全体</button>' +
       '<button type="button" class="btn" data-pact="print">この図を印刷</button><button type="button" class="btn pdf" data-pact="pdf">PDF で保存</button>' +
       (PE.mode === '2d' ? '<button type="button" class="btn warn" data-pact="clear">この階を全部消す</button>' : '') + '</div></div>';
-    if (PE.mode === '2d') h += '<div class="card no-print" id="plPanel"></div><div class="card no-print" id="plBgCard"></div>';
+    if (PE.mode === '2d') h += '<div class="card no-print" id="plPanel"></div><div class="card no-print" id="plHouseCard"></div><div class="card no-print" id="plBgCard"></div>';
     h += '<div class="card no-print"><div class="pl-lg"><span class="it"><span class="sw" style="background:#dc2626;"></span>手すり（提案）</span><span class="it"><span class="sw" style="background:#2563eb;"></span>既存の手すり</span>' +
       '<span class="it">●＝縦手すり</span><span class="it"><span style="color:#d97706;">▲</span>＝段差</span><span class="it"><span class="sw" style="background:#16a34a;height:2px;"></span>動線</span>' +
       '<span class="it">1マス＝45.5cm（太い線は91cm）</span></div><p class="note">計測した図面ではなく、説明のための略図です。寸法は目安として扱ってください。</p></div>';
@@ -4189,6 +4218,7 @@ table.pl-prop input.wide { width: 100%; }
     sizePlanCanvas();
     drawPlanNow();
     renderPlPanel();
+    renderPlHouse();
     renderPlBg();
   }
   function plFreeBox(k, v, on, ph) {
@@ -4568,6 +4598,33 @@ table.pl-prop input.wide { width: 100%; }
     drawPlanNow(); renderPlBg();
     if (PE.bgPts.length === 2 && $('plBgLen')) try { $('plBgLen').focus(); } catch (e) {}
   }
+  // 家のひな形の欄（図の下。図より上に置くと、高さが変わって図が動くため）
+  function plHouseList(fl) { var o = [], i; for (i = 0; i < PL_HOUSE_TPLS.length; i++) if (PL_HOUSE_TPLS[i].fl === fl) o.push(PL_HOUSE_TPLS[i]); return o; }
+  function plHouseOf(k) { for (var i = 0; i < PL_HOUSE_TPLS.length; i++) if (PL_HOUSE_TPLS[i].k === k) return PL_HOUSE_TPLS[i]; return null; }
+  function renderPlHouse() {
+    var el = $('plHouseCard'), c = S.cur;
+    if (!el || !c) return;
+    var list = plHouseList(PE.fl), empty = !plItems(c, PE.fl).length, o = [], i;
+    for (i = 0; i < list.length; i++) o.push({ v: list[i].k, l: (i + 1) + '. ' + list[i].n });
+    if (!plHouseOf(PE.house) || plHouseOf(PE.house).fl !== PE.fl) PE.house = list.length ? list[0].k : '';
+    el.innerHTML = '<h3>家のひな形（' + PE.fl + '階）</h3><p class="note">よくある家の形を、部屋と戸まで一度に置きます。置いたあと、部屋の大きさ・名前や戸を「選ぶ・動かす」で家に合わせて直します。' +
+      (PE.fl === 2 ? '2 階用の階段は、1 階の階段（同じ大きさのとき）の真上に置きます。' : '') + '</p>' +
+      '<div class="pl-bar"><select id="plHouse" data-scope="plOpt" data-k="house"' + (empty ? '' : ' disabled') + '>' + optionsHtml(o, PE.house) + '</select> ' +
+      '<button type="button" class="btn" id="plHouseGo" data-pact="house"' + (empty ? '' : ' disabled') + '>この階に置く</button></div>' +
+      (PE.houseMsg ? '<p class="note" style="color:#166534;">' + esc(PE.houseMsg) + '</p>' : '') +
+      (empty ? '' : '<p class="hint">この階にはもう描いてあります。ひな形は、何も描いていない階に置けます（「この階を全部消す」のあとでも置けます）。</p>');
+  }
+  // ひな形の部屋と戸を作る。もう一方の階に同じ大きさの階段があれば、その真上（真下）にそろえる。なければ外側に 2 マスあける（デモと同じ）
+  function plHouseItems(c, tp, fl) {
+    var G = PL_GRID, ox = 2 * G, oy = 2 * G, out = [], i, r, d, st = null, os = null, its = plItems(c, fl === 1 ? 2 : 1);
+    for (i = 0; i < tp.rooms.length; i++) if (tp.rooms[i][0] === '階段') st = tp.rooms[i];
+    for (i = 0; st && i < its.length; i++) if (its[i].t === 'room' && trim(its[i].name) === '階段' && its[i].w === st[3] * G && its[i].h === st[4] * G) { os = its[i]; break; }
+    if (os) { ox = os.x - st[1] * G; oy = os.y - st[2] * G; }
+    for (i = 0; i < tp.rooms.length; i++) { r = tp.rooms[i]; out.push({ t: 'room', name: r[0], x: ox + r[1] * G, y: oy + r[2] * G, w: r[3] * G, h: r[4] * G }); }
+    for (i = 0; i < tp.doors.length; i++) { d = tp.doors[i]; out.push({ t: 'door', kind: d[0], x1: ox + d[1] * G, y1: oy + d[2] * G, x2: ox + d[3] * G, y2: oy + d[4] * G, sw: 0 }); }
+    for (i = 0; i < out.length; i++) { out[i].id = uid() + 'h' + i; out[i].fl = fl; }
+    return { items: out, aligned: !!os };
+  }
   function renderPlBg() {
     var el = $('plBgCard'), c = S.cur, h = '<h3>下絵（図面の写真）</h3>', i, cur = 1, msg = '';
     if (!el || !c) return;
@@ -4671,6 +4728,7 @@ table.pl-prop input.wide { width: 100%; }
     if (!o || w.x0 !== o.x0 || w.y0 !== o.y0 || w.x1 !== o.x1 || w.y1 !== o.y1) sizePlanCanvas();
     drawPlanNow();
     renderPlPanel();
+    renderPlHouse();
     var ub = $('plUndo'), rb = $('plRedo');
     if (ub) ub.disabled = !PE.undo.length;
     if (rb) rb.disabled = !PE.redo.length;
@@ -4858,6 +4916,7 @@ table.pl-prop input.wide { width: 100%; }
         if (ev.type === 'change') plRenderOpts(); // 名前の欄と「向きを変える」を合わせる（選ぶ途中の input では描き直さない）
       }
       else if (k === 'doorKind') PE.doorKind = t.value;
+      else if (k === 'house') PE.house = t.value; // 家のひな形の選択（描き直しても選んだものを残す）
       else if (k === 'railEx') PE.railEx = t.value === '既存';
       else if (k === 'carry') { PE.carry = !!t.checked; renderPlPanel(); }
       return;
@@ -4912,7 +4971,7 @@ table.pl-prop input.wide { width: 100%; }
     if (a === 'tplTurn') { PE.roomTurn = !PE.roomTurn; plRenderOpts(); return; }
     if (a.indexOf('bg') === 0) { plBgAct(a); return; }
     v = c.plan.view; it = plById(PE.sel);
-    if (a === 'fl1' || a === 'fl2') { PE.fl = a === 'fl1' ? 1 : 2; PE.sel = null; PE.zoom = 1; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; renderPlan(); return; }
+    if (a === 'fl1' || a === 'fl2') { PE.fl = a === 'fl1' ? 1 : 2; PE.houseMsg = ''; PE.sel = null; PE.zoom = 1; PE.bgMode = ''; PE.bgPts = []; PE.bgMsg = ''; renderPlan(); return; }
     if (a === 'm2d' || a === 'm3d') { PE.mode = a === 'm2d' ? '2d' : '3d'; PE.drag = null; renderPlan(); return; }
     if (a === 'zin' || a === 'zout' || a === 'zfit') {
       // 2 本指で途中の倍率になっていても、ボタンは次の段階へ。「全体」は 100%
@@ -4945,7 +5004,7 @@ table.pl-prop input.wide { width: 100%; }
       var from = a === 'undo' ? PE.undo : PE.redo, to = a === 'undo' ? PE.redo : PE.undo;
       if (!from.length) return;
       to.push(before); if (to.length > 40) to.shift();
-      c.plan.items = JSON.parse(from.pop()); PE.sel = null; PE.editFor = null;
+      c.plan.items = JSON.parse(from.pop()); PE.sel = null; PE.editFor = null; PE.houseMsg = '';
       markDirty(); plAfterChange(); return;
     }
     if (a === 'clear') {
@@ -4961,6 +5020,15 @@ table.pl-prop input.wide { width: 100%; }
       it.w = it.h; it.h = w0; it.x = plSnap(cx - it.w / 2, PL_FINE); it.y = plSnap(cy - it.h / 2, PL_FINE); it.r = ((it.r || 0) + 1) % 4;
     } else if (a === 'swing' && it && it.t === 'door') it.sw = ((it.sw || 0) + 1) % 4;
     else if (a === 'dup' && it) { var cp = plDup(it); c.plan.items.push(cp); PE.sel = cp.id; }
+    else if (a === 'house') {
+      var tp = plHouseOf($('plHouse') ? $('plHouse').value : PE.house);
+      if (!tp || tp.fl !== PE.fl || plItems(c, PE.fl).length) return;
+      var hs = plHouseItems(c, tp, PE.fl);
+      for (i = 0; i < hs.items.length; i++) c.plan.items.push(hs.items[i]);
+      PE.house = tp.k; PE.sel = null; PE.zoom = 1; PE.tool = 'sel';
+      PE.houseMsg = '「' + tp.n + '」を置きました。' + (hs.aligned ? (PE.fl === 2 ? '階段は 1 階の階段の真上です。' : '階段は 2 階の階段の真下です。') : '') + '「選ぶ・動かす」で部屋を押すと、大きさや名前を直せます。「元に戻す」で消せます。';
+      plPushUndo(before); markDirty(); renderPlan(); return;
+    }
     else return;
     plPushUndo(before);
     markDirty();
@@ -5406,6 +5474,8 @@ table.pl-prop input.wide { width: 100%; }
   }
   function helpChapters() {
     var i, a, tpl = plTplOpts(), tn = [], z0 = Math.round(PL_ZOOMS[0] * 100), z1 = Math.round(PL_ZOOMS[PL_ZOOMS.length - 1] * 100), addr = helpAddr();
+    var h1 = [], h2 = [];
+    for (i = 0; i < PL_HOUSE_TPLS.length; i++) (PL_HOUSE_TPLS[i].fl === 1 ? h1 : h2).push('「' + PL_HOUSE_TPLS[i].n.split('（')[0] + '」');
     for (i = 1; i < tpl.length; i++) tn.push(tpl[i].l);
     var flow = '<ol>';
     for (i = 0; i < STEPS.length; i++) flow += '<li><b>' + esc(STEPS[i].name) + '</b>：' + esc(STEPS[i].text) + '</li>';
@@ -5448,6 +5518,8 @@ table.pl-prop input.wide { width: 100%; }
       hH('部屋のひな形で置く') + hOl(['道具の「部屋」を押します。', '道具のすぐ下、「名前」の下にある「大きさ」を押して、ひな形を選びます。', '図の上の、置きたい所を 1 回押します。押した所が部屋の真ん中になります。']) +
       hP('縦と横は「向きを変える」で入れ替えます。なぞって作る形に戻すときは、「大きさ」を「なぞって決める」に戻します。') +
       hP('ひな形は次の ' + tn.length + ' 種類です（大きさは 横×縦）。') + hUl(tn) +
+      hH('家のひな形で、家全体をまとめて置く') + hOl(['何も描いていない階で、図の下の「家のひな形」から家の形を選びます。', '「この階に置く」を押すと、部屋と戸がまとめて置かれます。', '「選ぶ・動かす」で部屋や戸を押して、大きさ・名前・戸の種類を家に合わせて直します。要らない部屋は削除します。']) +
+      hP('1 階用は ' + h1.join('・') + ' の ' + h1.length + ' つ、2 階用は ' + h2.join('・') + ' の ' + h2.length + ' つです。2 階用の階段は、1 階の階段の真上に置きます。家具・手すり・段差は入らないので、あとから置きます。') +
       hH('戸・手すり・段差などを置く') + hUl(['戸・出入口：壁に沿って、戸のある幅をなぞります。「種類」で開き戸・引き戸などを選びます。', '手すり：なぞると横手すり、押すだけだと縦手すりです。「手すり」で「既存」を選ぶと、既存の手すり（青）になります。', '段差・家具・設備・文字：置きたい場所を押します。', '動線：本人が移動する道すじを、指でなぞります。']) +
       hH('直す・複製する・やり直す') + hUl(['「選ぶ・動かす」で図の中のものを押すと選べます。ドラッグで動かし、四隅や両端の□で大きさを変えます。', '選んだものは、図の下の「選んでいるもの」で名前や大きさを数字で直せます。', '「選んでいるもの」の「複製する」で、同じものが隣にできます。', '「元に戻す」で 1 つ前に戻り、「やり直す」で戻したものをやり直します。', '「この階を全部消す」は、その階の図をすべて消します。']) +
       hH('拡大・縮小する') + hUl(['図の下の「縮小」「拡大」で ' + z0 + '%〜' + z1 + '% に変わります。広い家は小さくすると全体が入ります。', '「全体」で、描いたもの全体が見える大きさに戻ります。', '図の上で 2 本の指を広げると拡大、つまむと縮小です。', '拡大しているときは、「選ぶ・動かす」で何もない所をドラッグすると図が動きます。']) +
@@ -5936,7 +6008,7 @@ table.pl-prop input.wide { width: 100%; }
   window.__kaoku = { S: S, judge: judge, adopted: adopted, SETTINGS: SETTINGS, newCase: newCase, readExif: readExif, estLen: estLen, SYS: SYS, LOCS: LOCS,
     PE: PE, plWalls: plWalls, plItems: plItems, HOWTO: HOWTO, howFig: howFig, todoOf: todoOf, RANGE: RANGE, rangeMsg: rangeMsg,
     normalizeCase: normalizeCase, railsText: railsText, cxList: cxList, printTitle: printTitle, buildPdf: buildPdf,
-    STEPS: STEPS, PL_ZOOMS: PL_ZOOMS, plTplOpts: plTplOpts, helpChapters: helpChapters };
+    STEPS: STEPS, PL_ZOOMS: PL_ZOOMS, plTplOpts: plTplOpts, helpChapters: helpChapters, PL_HOUSE_TPLS: PL_HOUSE_TPLS, ROOM_NAMES: ROOM_NAMES };
 
   init();
 })();
