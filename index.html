@@ -161,6 +161,34 @@ textarea { width: 100%; box-sizing: border-box; min-height: 74px; padding: 7px 8
 .btn.pdf { border-color: #7c2d12; color: #7c2d12; font-weight: bold; }
 .pdfhow { margin: 6px 0 2px; padding: 6px 9px; font-size: 13px; line-height: 1.6; background: #fff7ed; border-left: 3px solid #c2410c; border-radius: 3px; color: #431407; }
 .pdfhow .pdfalt { font-size: 12px; color: #6b4a3a; }
+/* 印刷・保存のボタンと、プレビュー（2026-12-27。SPEC 9.4） */
+.ob-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid #dde5e5; }
+.ob-row .k { display: inline-block; min-width: 7.5em; font-weight: bold; color: #2b3a3c; }
+.ob-row .hint { margin-top: 2px; }
+.btn.obh.on { background: #24505c; color: #fff; }
+.pl-out { margin-top: 9px; padding-top: 8px; border-top: 1px solid #dde5e5; }
+.pl-out .ob-t { margin-bottom: 3px; font-size: 14px; color: #2b3a3c; }
+.pl-out .btn { padding: 6px 10px; font-size: 14px; }
+.pl-out .btn.mini { padding: 3px 8px; font-size: 12px; }
+#pv { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 55; background: #59666a; }
+#pv .pv-head { position: absolute; left: 0; right: 0; top: 0; padding: 8px 12px; background: #11181a; color: #fff; }
+#pv .pv-head > .btn { float: right; margin: 0 0 0 8px; padding: 6px 14px; font-size: 14px; }
+#pv .pv-head b { font-size: 15px; line-height: 30px; }
+#pv .pv-sub { clear: both; padding-top: 5px; font-size: 13px; }
+#pv .pv-sub .btn { margin: 0; padding: 4px 11px; font-size: 13px; }
+#pv #pvZoom { display: inline-block; min-width: 3.4em; text-align: center; }
+#pv #pvCount { display: inline-block; min-width: 9em; margin-right: 8px; }
+#pv .pv-body { position: absolute; left: 0; right: 0; top: 80px; bottom: 80px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; outline: none; }
+#pv #pvPages { margin: 0 auto; padding: 4px 0 14px; }
+#pv .pv-no { padding: 8px 0 3px; color: #fff; font-size: 13px; text-align: center; }
+#pv #pvPages img { display: block; margin: 0 auto; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+#pv .pv-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px 10px; background: #f4f8f8; border-top: 1px solid #24505c; text-align: center; }
+#pv #pvMsg { max-width: 640px; margin: 0 auto 6px; font-size: 13px; line-height: 1.5; text-align: left; color: #24505c; }
+#pv #pvMsg:empty { display: none; }
+#pv #pvMsg.warn, #pv #pvMsg.err { color: #9a3412; }
+#pv .pv-b { width: 46%; max-width: 260px; margin: 0 1%; padding: 7px 4px; box-sizing: border-box; }
+#pv .pv-b b { display: block; font-size: 15px; }
+#pv .pv-b span { display: block; font-size: 12px; font-weight: normal; }
 .chip .tdn { font-size: 11px; margin-left: 4px; padding: 0 5px; border-radius: 8px; background: #ffedd5; color: #9a3412; }
 .chip.on .tdn { background: #fdba74; color: #431407; }
 .card.todo .tdh { font-size: 14px; font-weight: bold; color: #2b3a3c; margin: 12px 0 4px; }
@@ -402,7 +430,8 @@ table.pl-prop input.wide { width: 100%; }
 /* 印刷：開いているタブ（「報告書」か「ほかの書類」）の報告書だけを出す */
 @media print {
   body { background: #fff; font-size: 10.5pt; }
-  #top, #tabs, #banner, #guide, #stepnav, #measureBox, #pdfBox, .no-print, #editor { display: none !important; }
+  #top, #tabs, #banner, #guide, #stepnav, #measureBox, #pdfBox, .no-print, #editor, #pv { display: none !important; }
+  body.modal-open { overflow: visible; } /* プレビューから印刷したときに、2 ページ目より後も出るように */
   .pl-print { display: block; }
   main { max-width: none; padding: 0; margin: 0; }
   .report .page { box-shadow: none; margin: 0; padding: 0; max-width: none; page-break-after: always; }
@@ -462,6 +491,12 @@ table.pl-prop input.wide { width: 100%; }
   </div>
   <div class="ed-panel" id="edList"></div>
   <div class="ed-panel" id="edMeta"></div>
+</div>
+<div id="pv" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="pv-body" id="pvBody" tabindex="-1"><div id="pvPages"></div></div>
+  <div class="pv-head" id="pvHead"><button type="button" class="btn" id="pvClose" data-act="pvClose">閉じる</button><b id="pvTitle"></b>
+    <div class="pv-sub"><span id="pvCount"></span><button type="button" class="btn" id="pvOut" data-act="pvOut">縮小</button><span id="pvZoom">100%</span><button type="button" class="btn" id="pvIn" data-act="pvIn">拡大</button></div></div>
+  <div class="pv-foot" id="pvFoot"><div id="pvMsg" role="status"></div><button type="button" class="btn main pv-b" id="pvPrint" data-act="pvPrint"><b>印刷する</b><span>紙に出す</span></button><button type="button" class="btn pdf pv-b" id="pvSave" data-act="pvSave"><b>PDF で保存する</b><span>ファイルに残す</span></button></div>
 </div>
 <div id="sheet" class="no-print" role="dialog"></div>
 
@@ -1849,6 +1884,7 @@ table.pl-prop input.wide { width: 100%; }
      画面：共通
      ========================================================== */
   function showBanner(kind, text) {
+    if (PV.on) pvSay(kind, text); // プレビューを開いている間は、その中にも出す（上の知らせは隠れて見えない）
     $('banner').innerHTML = text ? '<div class="' + kind + '"><button type="button" class="bclose" data-act="closeBanner" aria-label="閉じる">×</button>' + esc(text) + '</div>' : '';
   }
   function needCase(secId) {
@@ -2190,7 +2226,34 @@ table.pl-prop input.wide { width: 100%; }
       '<br>ファイル名には、書類の名前・仮ID・訪問日が入ります（' + esc(printTitle() || '') + '.pdf）。名前を変えるときも、氏名は入れないでください。保存した PDF は、院内の決められた場所に移してください。' +
       '<br><span class="pdfalt">この PDF は文字も画像になるため、文字を選んだり検索したりはできません。文字のままの PDF が要るときは「印刷する」の画面から保存します。' + esc(pdfHowText()) + '</span></div>';
   }
+  // 印刷・保存のボタン（2026-12-27。SPEC 9.4）。間取り・報告書・ほかの書類で同じ 3 つ：プレビューを見る／印刷する（紙）／PDF で保存する（ファイル）
+  // pf：'pact'（間取り。図の下に 1 列で）か 'act'（書類。紙とファイルを行に分ける）。printNote は「印刷する」の下に出す注意（IE のことなので PC だけ）
+  function outHtml(pf, printNote) {
+    var on = !!S.outHow,
+      pv = '<button type="button" class="btn main" data-act="preview">プレビューを見る</button>',
+      pr = '<button type="button" class="btn" data-' + pf + '="print">印刷する</button>',
+      sv = '<button type="button" class="btn pdf" data-' + pf + '="pdf">PDF で保存する</button>',
+      hb = '<button type="button" class="btn mini obh' + (on ? ' on' : '') + '" data-act="outHow" aria-expanded="' + (on ? 'true' : 'false') + '">保存のしかた</button>',
+      how = '<div class="ob-how"' + (on ? '' : ' style="display:none;"') + '>' + pdfHowHtml() + '</div>';
+    if (pf === 'pact') return '<div class="pl-out"><div class="ob-t"><b>印刷・保存</b>' + hb + '</div>' + pv + pr + sv + how + '</div>';
+    return '<div class="outbox">' + pv + '<div class="hint">できあがりを A4 の形で 1 ページずつ確かめられます。プレビューからも印刷・保存ができます。</div>' +
+      '<div class="ob-row"><span class="k">紙に出す</span>' + pr + (IS_IOS || IS_ANDROID ? '' : '<div class="hint">' + esc(printNote) + '</div>') + '</div>' +
+      '<div class="ob-row"><span class="k">ファイルに残す</span>' + sv + hb + how + '</div></div>';
+  }
+  function outHowTog() {
+    var on = S.outHow = !S.outHow, bx = document.querySelectorAll('.ob-how'), bs = document.querySelectorAll('[data-act=outHow]'), i;
+    for (i = 0; i < bx.length; i++) bx[i].style.display = on ? 'block' : 'none';
+    for (i = 0; i < bs.length; i++) { setCls(bs[i], 'on', on); bs[i].setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  }
   // 印刷。iPhone・iPad（とくにホーム画面のアプリ）では印刷の画面が開かないことがあるため、開いたかを確かめて案内する
+  // 開いているステップの書類を印刷する（間取りは、印刷用のページを先に組む）
+  function plFillPrint(c) { $('plPrint').innerHTML = plPage(c, PE.fl, true, PE.mode === '3d'); }
+  function printNow() {
+    var c = S.cur;
+    if (!c || pdfEmpty(c, S.tab)) return;
+    if (S.tab === 'plan') plFillPrint(c);
+    doPrint();
+  }
   function doPrint() {
     S.printSeen = false;
     setPrintTitle();
@@ -2198,7 +2261,7 @@ table.pl-prop input.wide { width: 100%; }
     if (IS_IOS) setTimeout(function () {
       if (S.printSeen) return;
       showBanner('warn', '印刷の画面が開きませんでした。「PDF で保存する」で PDF のファイルにしてください。共有の画面の「プリント」から印刷もできます。');
-      window.scrollTo(0, 0);
+      if (!PV.on) window.scrollTo(0, 0);
     }, 2500);
   }
 
@@ -2428,32 +2491,37 @@ table.pl-prop input.wide { width: 100%; }
   }
   // 作っている間は、ボタンに進み具合を出す（ほかの表示の高さは変えない）
   function pdfBtns(text) {
-    var bs = document.querySelectorAll ? document.querySelectorAll('[data-act=pdf],[data-pact=pdf]') : [], i;
+    var bs = document.querySelectorAll ? document.querySelectorAll('[data-act=pdf],[data-pact=pdf]') : [], ps = document.querySelectorAll ? document.querySelectorAll('[data-act=preview]') : [], i;
     for (i = 0; i < bs.length; i++) {
       if (bs[i].getAttribute('data-label') == null) bs[i].setAttribute('data-label', bs[i].innerHTML);
       bs[i].innerHTML = text ? esc(text) : bs[i].getAttribute('data-label');
       bs[i].disabled = !!text;
     }
+    for (i = 0; i < ps.length; i++) ps[i].disabled = !!text;
   }
-  function savePdf() {
-    var c = S.cur, tab = S.tab, title, name, box = $('pdfPages');
-    if (!c || S.pdfBusy) return;
-    if (tab === 'plan' && !plItems(c, PE.fl).length) { alert('この階には、まだ何も描かれていません。'); return; }
-    if (!document.createRange || !window.atob || typeof Uint8Array === 'undefined' || !document.createElement('canvas').getContext) {
-      showBanner('err', 'この端末では PDF のファイルを作れません。「印刷する」の画面から PDF に保存してください。'); return;
-    }
-    title = printTitle() || c.id; name = title + '.pdf';
+  // この端末で PDF（とプレビュー）を作れるか
+  function pdfCan() { return !!(document.createRange && window.atob && typeof Uint8Array !== 'undefined' && document.createElement('canvas').getContext); }
+  function pdfEmpty(c, tab) {
+    if (tab !== 'plan' || plItems(c, PE.fl).length) return false;
+    alert('この階には、まだ何も描かれていません。');
+    return true;
+  }
+  function pdfErrText(e) { return '（' + ((e && (e.name || e.message)) || 'エラー') + '）。端末の空き容量やメモリが足りない可能性があります。ほかのアプリを閉じてから、もう一度お試しください。'; }
+  // 書類を A4 の画像に描く（「PDF で保存する」とプレビューで同じものを使う）。
+  // o.step(j, n)：j ページ目を描く前／o.page(pg, j, n)：描いたあと／o.done(pages)／o.none()：書類がない／o.fail(e)。pdfStop() で途中でやめる
+  function pdfMake(c, tab, o) {
+    var box = $('pdfPages'), job = S.pdfJob = (S.pdfJob || 0) + 1;
     S.pdfBusy = true;
-    pdfBtns('PDF を作っています…');
-    function fail(e) {
-      box.innerHTML = ''; S.pdfBusy = false; pdfBtns('');
-      showBanner('err', 'PDF を作れませんでした（' + ((e && (e.name || e.message)) || 'エラー') + '）。端末の空き容量やメモリが足りない可能性があります。ほかのアプリを閉じてから、もう一度お試しください。');
-    }
+    function dead() { return S.pdfJob !== job; }
+    function end() { box.innerHTML = ''; S.pdfBusy = false; }
+    function fail(e) { end(); o.fail(e); }
     pdfSource(c, tab, function (html) {
-      if (!html) { S.pdfBusy = false; pdfBtns(''); return; }
+      if (dead()) return;
+      if (!html) { end(); o.none(); return; }
       box.innerHTML = html;
       pdfPrep(box);
       pdfWaitImgs(box, function () {
+        if (dead()) return;
         var jobs = [], out = [], asc = pdfAscFn(), lim = (297 - 2 * PDF_MM) * pdfMmPx(), el, R, sl, i;
         try {
           for (el = box.firstChild; el; el = el.nextSibling) {
@@ -2463,30 +2531,136 @@ table.pl-prop input.wide { width: 100%; }
           }
         } catch (e) { fail(e); return; }
         (function next(j) {
-          if (j >= jobs.length) {
-            box.innerHTML = ''; S.pdfBusy = false; pdfBtns('');
-            var blob;
-            try { blob = buildPdf(out, title); } catch (e) { fail(e); return; }
-            pdfDone(blob, name, out.length);
-            return;
-          }
-          pdfBtns('PDF を作っています…（' + (j + 1) + '／' + jobs.length + 'ページ）');
+          if (j >= jobs.length) { end(); o.done(out); return; }
+          o.step(j, jobs.length);
           // 1 ページずつ間をあけて描く（画面が止まったままにならないように）
           setTimeout(function () {
-            try { out.push(pdfPaint(jobs[j].R, jobs[j].y0, jobs[j].y1, asc)); } catch (e) { fail(e); return; }
+            if (dead()) return;
+            try { out.push(pdfPaint(jobs[j].R, jobs[j].y0, jobs[j].y1, asc)); if (o.page) o.page(out[j], j, jobs.length); } catch (e) { fail(e); return; }
             next(j + 1);
           }, 30);
         })(0);
       });
     });
   }
-  function pdfDone(blob, name, n) {
+  function pdfStop() { S.pdfJob = (S.pdfJob || 0) + 1; if (S.pdfBusy) { $('pdfPages').innerHTML = ''; S.pdfBusy = false; } }
+  function savePdf() {
+    var c = S.cur, tab = S.tab, title;
+    if (!c || S.pdfBusy || pdfEmpty(c, tab)) return;
+    if (!pdfCan()) { showBanner('err', 'この端末では PDF のファイルを作れません。「印刷する」の画面から PDF に保存してください。'); return; }
+    title = printTitle() || c.id;
+    pdfBtns('PDF を作っています…');
+    function fail(e) { pdfBtns(''); showBanner('err', 'PDF を作れませんでした' + pdfErrText(e)); }
+    pdfMake(c, tab, {
+      step: function (j, n) { pdfBtns('PDF を作っています…（' + (j + 1) + '／' + n + 'ページ）'); },
+      none: function () { pdfBtns(''); },
+      fail: fail,
+      done: function (out) {
+        var blob;
+        pdfBtns('');
+        try { blob = buildPdf(out, title); } catch (e) { fail(e); return; }
+        pdfDone(blob, title + '.pdf', out.length);
+      }
+    });
+  }
+
+  /* ---------- プレビュー（2026-12-27。SPEC 9.4） ----------
+     「PDF で保存する」と同じ画像を、A4 の形で 1 ページずつ全画面に見せる。できた PDF はそのまま保存に使う（作り直さない）。
+     上の帯と下のボタンの高さは文の折り返しで変わるので、間の広さは pvLayout() で合わせる（flex は使わない） */
+  var PV = { on: false, name: '', blob: null, n: 0, urls: [], zoom: 1, back: null };
+  var PV_ZOOMS = [1, 1.5, 2, 3];
+  function pvLayout() {
+    var bd = $('pvBody'), im = $('pvPages').getElementsByTagName('img'), w, i;
+    bd.style.top = $('pvHead').offsetHeight + 'px'; bd.style.bottom = $('pvFoot').offsetHeight + 'px';
+    w = Math.round(Math.max(200, Math.min(bd.clientWidth - 20, 820)) * PV.zoom);
+    $('pvPages').style.width = (w + 20) + 'px';
+    for (i = 0; i < im.length; i++) { im[i].style.width = w + 'px'; im[i].style.height = Math.round(w * 297 / 210) + 'px'; }
+    $('pvZoom').innerHTML = Math.round(PV.zoom * 100) + '%';
+    $('pvOut').disabled = PV.zoom <= PV_ZOOMS[0]; $('pvIn').disabled = PV.zoom >= PV_ZOOMS[PV_ZOOMS.length - 1];
+  }
+  // 見ている所の真ん中を動かさずに、拡大・縮小する
+  function pvZoomBy(d) {
+    var bd = $('pvBody'), i = PV_ZOOMS.indexOf(PV.zoom) + d, fx, fy;
+    if (i < 0 || i >= PV_ZOOMS.length) return;
+    fx = (bd.scrollLeft + bd.clientWidth / 2) / bd.scrollWidth; fy = (bd.scrollTop + bd.clientHeight / 2) / bd.scrollHeight;
+    PV.zoom = PV_ZOOMS[i];
+    pvLayout();
+    bd.scrollLeft = fx * bd.scrollWidth - bd.clientWidth / 2; bd.scrollTop = fy * bd.scrollHeight - bd.clientHeight / 2;
+  }
+  function pvSay(kind, text) { var m = $('pvMsg'); m.className = kind || ''; m.innerHTML = esc(text || ''); pvLayout(); }
+  function openPreview() {
+    var c = S.cur, tab = S.tab, doc = printDocName(), title, URLo = window.URL || window.webkitURL;
+    if (!c || !doc || PV.on || S.pdfBusy || pdfEmpty(c, tab)) return;
+    title = printTitle() || c.id;
+    if (tab === 'plan') plFillPrint(c); // プレビュー中にブラウザのメニューから印刷しても、間取り図が出るように
+    PV.on = true; PV.name = title + '.pdf'; PV.blob = null; PV.n = 0; PV.urls = []; PV.zoom = 1; PV.back = document.activeElement;
+    $('pvTitle').innerHTML = esc('プレビュー：' + doc);
+    $('pvCount').innerHTML = '';
+    $('pvPages').innerHTML = '';
+    $('pvPrint').disabled = $('pvSave').disabled = true;
+    $('pv').style.display = 'block';
+    if (document.body.className.indexOf('modal-open') < 0) document.body.className += ' modal-open';
+    $('pvBody').scrollTop = 0; $('pvBody').scrollLeft = 0;
+    pvSay('', 'プレビューを作っています…');
+    focusEl($('pvClose'));
+    // 作れないときも、印刷はできるようにしておく
+    function bad(msg) { $('pvPrint').disabled = false; $('pvCount').innerHTML = ''; pvSay('err', msg); }
+    if (!pdfCan()) { bad('この端末ではプレビューと PDF を作れません。「印刷する」は使えます。'); return; }
+    pdfMake(c, tab, {
+      step: function (j, n) { $('pvCount').innerHTML = esc('作成中（' + (j + 1) + '／' + n + 'ページ）'); },
+      page: function (pg, j, n) {
+        var no = document.createElement('div'), im = document.createElement('img'), u = URLo.createObjectURL(new Blob([pg.data], { type: 'image/jpeg' }));
+        PV.urls.push(u);
+        no.className = 'pv-no'; no.innerHTML = (j + 1) + '／' + n + ' ページ';
+        im.alt = (j + 1) + ' ページ目'; im.src = u;
+        $('pvPages').appendChild(no); $('pvPages').appendChild(im);
+        pvLayout();
+      },
+      none: closePreview,
+      fail: function (e) { bad('プレビューを作れませんでした' + pdfErrText(e) + '「印刷する」は使えます。'); },
+      done: function (out) {
+        try { PV.blob = buildPdf(out, title); } catch (e) { bad('PDF を作れませんでした' + pdfErrText(e) + '「印刷する」は使えます。'); return; }
+        PV.n = out.length;
+        $('pvPrint').disabled = $('pvSave').disabled = false;
+        $('pvCount').innerHTML = esc('全 ' + out.length + ' ページ');
+        pvSay('', '');
+      }
+    });
+  }
+  function closePreview() {
+    var i, URLo = window.URL || window.webkitURL, back = PV.back;
+    if (!PV.on) return;
+    pdfStop();
+    PV.on = false; PV.blob = null; PV.back = null;
+    $('pv').style.display = 'none';
+    $('pvPages').innerHTML = ''; $('pvMsg').innerHTML = '';
+    for (i = 0; i < PV.urls.length; i++) URLo.revokeObjectURL(PV.urls[i]);
+    PV.urls = [];
+    document.body.className = document.body.className.replace(/\s*modal-open/g, '');
+    focusEl(back);
+  }
+  // キーボード：Esc で閉じる。Tab はプレビューの中だけを回る
+  function pvKey(ev) {
+    var k = ev.keyCode, bs, on = [], i, at;
+    if (!PV.on || $('sheet').style.display === 'block') return;
+    if (k === 27) { closePreview(); return; }
+    if (k !== 9) return;
+    bs = $('pv').getElementsByTagName('button');
+    for (i = 0; i < bs.length; i++) if (!bs[i].disabled) on.push(bs[i]);
+    at = on.indexOf(document.activeElement);
+    if (at < 0 || (ev.shiftKey && at === 0) || (!ev.shiftKey && at === on.length - 1)) {
+      if (ev.preventDefault) ev.preventDefault();
+      focusEl(on[ev.shiftKey ? on.length - 1 : 0]);
+    }
+  }
+  // direct：プレビューの「PDF で保存する」から。PDF はもうできているので、押した処理の中ですぐ共有の画面を開ける
+  function pdfDone(blob, name, n, direct) {
     var kb = Math.round(blob.size / 1024), nav = window.navigator, f = null;
     // iPhone・iPad：ダウンロードはホーム画面のアプリで動かないので、共有の画面（「“ファイル”に保存」「プリント」など）で渡す
     if (IS_IOS && nav.share && nav.canShare && typeof File !== 'undefined') {
       try { f = new File([blob], name, { type: 'application/pdf' }); if (!nav.canShare({ files: [f] })) f = null; } catch (e) { f = null; }
     }
-    if (f) { openShareSheet({ pdf: true, file: f, blob: blob, name: name, kb: kb, pages: n }); return; }
+    if (f) { openShareSheet({ pdf: true, file: f, blob: blob, name: name, kb: kb, pages: n }); if (direct) shareGo(); return; }
     downloadBlob(blob, name);
     showBanner('info', '「' + name + '」（' + n + 'ページ、' + kb + ' KB）を保存しました。ダウンロードのフォルダにあります。院内の決められた場所に移してください。');
   }
@@ -4219,8 +4393,7 @@ table.pl-prop input.wide { width: 100%; }
         '<button type="button" class="btn warn" id="plDel" data-pact="del" disabled>選んだものを消す</button>' : '') +
       '<span class="pl-zoom" id="plZoomLbl">100%</span>' +
       '<button type="button" class="btn" id="plZout" data-pact="zout">縮小</button><button type="button" class="btn" id="plZin" data-pact="zin">拡大</button><button type="button" class="btn" data-pact="zfit">全体</button>' +
-      '<button type="button" class="btn" data-pact="print">この図を印刷</button><button type="button" class="btn pdf" data-pact="pdf">PDF で保存</button>' +
-      (PE.mode === '2d' ? '<button type="button" class="btn warn" data-pact="clear">この階を全部消す</button>' : '') + '</div></div>';
+      (PE.mode === '2d' ? '<button type="button" class="btn warn" data-pact="clear">この階を全部消す</button>' : '') + '</div>' + outHtml('pact', '') + '</div>';
     if (PE.mode === '2d') h += '<div class="card no-print" id="plPanel"></div><div class="card no-print" id="plHouseCard"></div><div class="card no-print" id="plBgCard"></div>';
     h += '<div class="card no-print"><div class="pl-lg"><span class="it"><span class="sw" style="background:#dc2626;"></span>手すり（提案）</span><span class="it"><span class="sw" style="background:#2563eb;"></span>既存の手すり</span>' +
       '<span class="it">●＝縦手すり</span><span class="it"><span style="color:#d97706;">▲</span>＝段差</span><span class="it"><span class="sw" style="background:#16a34a;height:2px;"></span>動線</span>' +
@@ -5000,12 +5173,7 @@ table.pl-prop input.wide { width: 100%; }
       if (PE.mode === '3d') PE.zoom3 = z; else PE.zoom = z;
       drawPlanNow(); return;
     }
-    if (a === 'print') {
-      if (!plItems(c, PE.fl).length) { alert('この階には、まだ何も描かれていません。'); return; }
-      $('plPrint').innerHTML = plPage(c, PE.fl, true, PE.mode === '3d');
-      doPrint();
-      return;
-    }
+    if (a === 'print') { printNow(); return; }
     if (a === 'pdf') { savePdf(); return; }
     if (PE.mode === '3d') {
       if (a === 'yawL') v.yaw -= 45; else if (a === 'yawR') v.yaw += 45;
@@ -5381,8 +5549,8 @@ table.pl-prop input.wide { width: 100%; }
     }
     h += '</div><p class="note">チェックを外した写真は添付しません。評価しない場所の写真は出ません。</p></div>';
     h += '<div class="card no-print"><div id="vrFit" class="vr-fit">確認しています…</div>' +
-      '<button type="button" class="btn main" data-act="print">報告書を印刷する</button><button type="button" class="btn pdf" data-act="pdf">PDF で保存する</button>' +
-      '<p class="note">1枚目が報告書（A4 1枚）、続けて間取り図と添付写真です。IEでは印刷の向きを「縦」にし、余白を小さめにしてください。</p>' + pdfHowHtml() + '</div>';
+      '<h3>印刷・保存</h3><p class="note">1枚目が報告書（A4 1枚）、続けて間取り図と添付写真です。</p>' +
+      outHtml('act', 'IEでは印刷の向きを「縦」にし、余白を小さめにしてください。') + '</div>';
     h += '<div id="vreport" class="report"><div id="vrSum"></div><div id="vrPlan"></div><div id="vrPh"></div></div>';
     $('tab-report').innerHTML = h;
     drawThumbs($('tab-report'), 'data-thumb');
@@ -5446,10 +5614,10 @@ table.pl-prop input.wide { width: 100%; }
     var c = S.cur;
     if (!c) { needCase('tab-print'); return; }
     if (!$('printCtl')) { $('tab-print').innerHTML = '<div class="card no-print" id="printCtl"></div><div id="report" class="report"></div>'; }
-    var types = [['cm', 'ケアマネジャー・施工業者向け（計測表・根拠・写真）'], ['chart', 'カルテ添付用（A4・1枚の要約）']], h = '<h3>印刷する書類</h3>', i;
+    var types = [['cm', 'ケアマネジャー・施工業者向け（計測表・根拠・写真）'], ['chart', 'カルテ添付用（A4・1枚の要約）']], h = '<h3>印刷・保存する書類</h3>', i;
     for (i = 0; i < types.length; i++) h += '<label class="rcard' + (S.report === types[i][0] ? ' on' : '') + '"><input type="radio" name="rep" value="' + types[i][0] + '"' + (S.report === types[i][0] ? ' checked' : '') + '>' + esc(types[i][1]) + '</label>';
     if (S.report === 'cm') h += '<label class="radio"><input type="checkbox" id="repPhotos"' + (S.reportPhotos ? ' checked' : '') + '>写真のページを付ける（2枚ずつ）</label>';
-    h += '<button type="button" class="btn main" data-act="print">印刷する</button><button type="button" class="btn pdf" data-act="pdf">PDF で保存する</button><p class="note">IEでは印刷の向きを「縦」にしてください。</p>' + pdfHowHtml();
+    h += '<div class="ob-row">' + outHtml('act', 'IEでは印刷の向きを「縦」にしてください。') + '</div>';
     $('printCtl').innerHTML = h;
     $('report').innerHTML = '<p class="note">作成しています…</p>';
     ensureImages(c.photos, function () {
@@ -5545,7 +5713,7 @@ table.pl-prop input.wide { width: 100%; }
       hUl(['間違えて消したときは「元に戻す」で戻せます。', 'PC では、選んでから Delete キーでも消せます。', '部屋を消しても、中の戸・手すり・家具は残ります。要らなければ 1 つずつ消します。', 'その階の図をすべて消すときは「この階を全部消す」を押します。']) +
       hH('直す・複製する・やり直す') + hUl(['「選ぶ・動かす」で図の中のものを押すと選べます。ドラッグで動かし、四隅や両端の□で大きさを変えます。', '選んだものは、図の下の「選んでいるもの」で名前や大きさを数字で直せます。', '「選んでいるもの」の「複製する」で、同じものが隣にできます。', '「元に戻す」で 1 つ前に戻り、「やり直す」で戻したものをやり直します。']) +
       hH('拡大・縮小する') + hUl(['図の下の「縮小」「拡大」で ' + z0 + '%〜' + z1 + '% に変わります。広い家は小さくすると全体が入ります。', '「全体」で、描いたもの全体が見える大きさに戻ります。', '図の上で 2 本の指を広げると拡大、つまむと縮小です。', '拡大しているときは、「選ぶ・動かす」で何もない所をドラッグすると図が動きます。']) +
-      hH('3D で見る・報告書に付ける') + hUl(['「3D（見る）」で立体で見られます。図をドラッグすると回ります。', '「報告書」の「間取り図（2D）を付ける」にチェックを入れると、報告書に間取り図が付きます。', '間取りだけを PDF にするときは、図の下の「PDF で保存」を押します。']) });
+      hH('3D で見る・報告書に付ける') + hUl(['「3D（見る）」で立体で見られます。図をドラッグすると回ります。', '「報告書」の「間取り図（2D）を付ける」にチェックを入れると、報告書に間取り図が付きます。', '間取りだけを印刷・保存するときは、図の下の「印刷・保存」のボタンを使います。「プレビューを見る」で先に確かめられます。']) });
     ch.push({ k: 'bg', t: '下絵（図面の写真）を敷いてなぞる', go: 'plan', h:
       hP('家族が持っている図面・チラシ・手書きの図の写真を薄く敷き、その上からなぞって描けます。') +
       hOl(['「間取り」の図より下にある「下絵（図面の写真）」の欄で、「図面の写真を選ぶ」を押します。', '写真を選ぶか、その場で撮ります。', '図面の上で長さのわかる 2 点（壁の両端など）を順に押し、その長さを cm で入れて、大きさを合わせます。', 'ずれているときは「下絵を動かす」を押し、図をドラッグして位置を直します。', '「濃さ」で見やすくして、上から部屋や戸をなぞります。']) +
@@ -5556,17 +5724,20 @@ table.pl-prop input.wide { width: 100%; }
       hP('入力した値と動作の結果から、住宅改修・福祉用具の候補が自動で出ます。') +
       hOl(['候補ごとに「根拠」を読みます。', '「採用」か「不採用」を選び、優先度（高・中・低）を直します。', '一覧にない提案は、下の「評価者による提案の追加」で「追加する」を押して足します。']) +
       hP('書類には「採用」と、自分で足した提案だけが載ります。「未確認」のままの候補は載りません。') });
-    ch.push({ k: 'report', t: '報告書を作る・PDF で保存する', go: 'report', h:
+    ch.push({ k: 'report', t: '報告書を作る・印刷する・保存する', go: 'report', h:
       hOl(['訪問の時間・退院予定日・同行した職員・同席者（続柄や職種だけ）を入れます。', '訪問の目的・住宅の種類・階数・同居の状況を入れます。', '「総合所見」は「入力と判定から下書きを作る」を押すと下書きが入ります。直して使います。', '説明・指導の内容、今後の予定、特記事項を入れます。', '添付する間取り図と写真を選びます。']) +
       hP('画面の下に「A4 1枚に収まっています」と出ていれば、報告書は 1 枚に入ります。') +
-      hH('PDF で保存する') + hP('報告書の下の「PDF で保存する」を押すと、数秒で PDF ができます。ファイル名は「住宅訪問報告書_仮ID_訪問日.pdf」です。') +
-      hDevs({ ios: hP('できあがったら「保存・送る」を押します。共有の画面で「“ファイル”に保存」を選ぶと、「ファイル」アプリに入ります。「プリント」を選べば印刷もできます。'),
+      hH('プレビューで確かめる') + hOl(['「プレビューを見る」を押すと、できあがりが A4 の形で 1 ページずつ出ます（数秒かかります）。', '「拡大」「縮小」で字の大きさを変え、指（マウス）で動かして読みます。', 'よければ、下の「印刷する」か「PDF で保存する」を押します。直すときは「閉じる」で戻ります。']) +
+      hP('「印刷・保存」のボタンは、間取り（図の下）・報告書・ほかの書類で同じです。プレビューを見ずに、すぐ印刷・保存することもできます。') +
+      hH('印刷する（紙に出す）') + hP('「印刷する」を押すと、端末の印刷の画面が開きます。プリンターを選んで印刷します。プリンターや余白の設定によって、ページの分かれ方がプレビューと少し変わることがあります。') +
+      hH('PDF で保存する（ファイルに残す）') + hP('報告書の下の「PDF で保存する」を押すと、数秒で PDF ができます。ファイル名は「住宅訪問報告書_仮ID_訪問日.pdf」です。') +
+      hDevs({ ios: hP('できあがったら「保存・送る」を押します。共有の画面で「“ファイル”に保存」を選ぶと、「ファイル」アプリに入ります。「プリント」を選べば印刷もできます。プレビューから保存するときは、すぐ共有の画面が開きます。'),
         android: hP('できあがると、そのままダウンロードされます。「ファイル」アプリの「ダウンロード」に入ります。'),
         pc: hP('できあがると、そのままダウンロードされます。') }) +
-      hP('この PDF は文字も画像になるので、文字の検索はできません。文字のままの PDF が要るときは「報告書を印刷する」から保存します。' + pdfHowText()) +
+      hP('この PDF は文字も画像になるので、文字の検索はできません。文字のままの PDF が要るときは「印刷する」の画面から保存します。' + pdfHowText()) +
       hP('保存した PDF は、院内の決められた場所に移します。名前を変えるときも、氏名は入れません。') });
     ch.push({ k: 'print', t: 'ほかの書類', go: 'print', h:
-      hP('「ケアマネジャー・施工業者向け（計測表・根拠・写真）」か「カルテ添付用（A4・1枚の要約）」を選び、「PDF で保存する」か「印刷する」を押します。写真のページは「写真のページを付ける（2枚ずつ）」で付けます。') });
+      hP('「ケアマネジャー・施工業者向け（計測表・根拠・写真）」か「カルテ添付用（A4・1枚の要約）」を選び、「プレビューを見る」で確かめてから、「印刷する」か「PDF で保存する」を押します。写真のページは「写真のページを付ける（2枚ずつ）」で付けます。') });
     ch.push({ k: 'export', t: '書き出す・読み込む・パソコンで直す', go: 'list', h:
       hP('「書き出す」で、訪問の入力と写真をすべて 1 つのファイル（kaoku_仮ID_日付.json）にします。バックアップと、別の端末への受け渡しに使います。') +
       hH('書き出す') + hP('「訪問を選ぶ」の一覧で、その訪問の「書き出す」を押します。') +
@@ -5843,7 +6014,14 @@ table.pl-prop input.wide { width: 100%; }
         else if (a === 'mAdd') addManualProposal();
         else if (a === 'rpAll') { S.cur.report.exclude = {}; markDirty(); renderReport(); }
         else if (a === 'rpNone') { var ps0 = reportPhotos(S.cur, true); for (var pi = 0; pi < ps0.length; pi++) S.cur.report.exclude[ps0[pi].id] = true; markDirty(); renderReport(); }
-        else if (a === 'print') doPrint();
+        else if (a === 'print') printNow();
+        else if (a === 'outHow') outHowTog();
+        else if (a === 'preview') openPreview();
+        else if (a === 'pvClose') closePreview();
+        else if (a === 'pvPrint') printNow();
+        else if (a === 'pvSave') { if (PV.blob) pdfDone(PV.blob, PV.name, PV.n, true); }
+        else if (a === 'pvIn') pvZoomBy(1);
+        else if (a === 'pvOut') pvZoomBy(-1);
         else if (a === 'pdf') savePdf();
         else if (a === 'shareGo') shareGo();
         else if (a === 'shareCancel') closeShareSheet();
@@ -5952,12 +6130,14 @@ table.pl-prop input.wide { width: 100%; }
     // 間取り：PC は Delete キー（Mac は delete）でも、選んだものを消す。文字を入れている欄では消さない
     document.addEventListener('keydown', function (ev) {
       var k = ev.keyCode, t = ev.target || ev.srcElement, tn = t && t.tagName ? String(t.tagName).toUpperCase() : '';
-      if ((k !== 46 && k !== 8) || S.tab !== 'plan' || PE.mode !== '2d' || !PE.sel || E.p || !$('plCanvas')) return;
+      if ((k !== 46 && k !== 8) || S.tab !== 'plan' || PE.mode !== '2d' || !PE.sel || E.p || PV.on || !$('plCanvas')) return;
       if (tn === 'INPUT' || tn === 'SELECT' || tn === 'TEXTAREA' || (t && t.isContentEditable)) return;
       if (ev.preventDefault) ev.preventDefault();
       planAct('del');
     });
+    document.addEventListener('keydown', pvKey);
     window.onresize = function () {
+      if (PV.on) pvLayout();
       if (E.p) { sizeEdCanvas(); redrawEd(); }
       if (S.tab === 'plan' && $('plWrap') && $('plWrap').clientWidth !== PE.wrapW) { sizePlanCanvas(); drawPlanNow(); }
     };
