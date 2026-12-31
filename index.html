@@ -339,6 +339,10 @@ table.lst tr.ops .btn.gap { margin-left: 16px; }
 /* 院外での訓練（SPEC 9.5）：入力欄と、報告書の1枚目の表 */
 .oh-l { display: block; margin: 5px 0; padding: 8px 9px; border: 1px solid #d5dfdf; border-radius: 4px; background: #f8fbfb; cursor: pointer; font-size: 14.5px; line-height: 1.45; }
 .oh-l input[type=checkbox] { margin: 0 8px 0 0; }
+.oh-ask { margin: 6px 0; padding: 9px 10px; border: 1px solid #d5dfdf; border-radius: 5px; background: #f8fbfb; font-size: 14.5px; line-height: 1.5; }
+.oh-ask.need { border-color: #dc2626; background: #fef2f2; }
+.oh-b { display: inline-block; margin: 7px 8px 0 0; padding: 8px 14px 8px 10px; border: 1px solid #9fb6ba; border-radius: 4px; background: #fff; cursor: pointer; }
+.oh-b input[type=radio] { margin: 0 7px 0 0; }
 .oh-rule { margin: 6px 0; padding: 8px 10px; border: 1px solid #c2410c; border-radius: 5px; background: #fff7ed; color: #7c2d12; font-size: 14px; line-height: 1.5; }
 .oh-rule b { color: #9a3412; }
 .oh-rq { display: inline-block; margin-right: 7px; padding: 0 7px; border-radius: 3px; background: #b91c1c; color: #fff; font-size: 12px; font-weight: bold; }
@@ -531,6 +535,7 @@ table.pl-prop input.wide { width: 100%; }
      公開する（配る）たびに必ず番号を上げる：機能を足したら 2 つ目（1.6.0 → 1.7.0）、直しだけなら 3 つ目（1.6.0 → 1.6.1）。
      package.json の version も同じにする。sw.js の番号は build:pwa がここから入れる */
   var APP_LOG = [
+    ['1.8.0', '2026-12-31', '報告書に「単位を算定する／しない」を必ず選ぶ欄を足す'],
     ['1.7.0', '2026-12-31', '院外での訓練：単位を算定するときは、行った訓練の✓を必須にする'],
     ['1.6.0', '2026-12-31', '版の番号を画面に出す。更新の知らせがすぐ消える不具合を直す'],
     ['1.5.1', '2026-12-31', '院外での訓練を、別紙から報告書の1枚目の✓の表に変える'],
@@ -767,11 +772,13 @@ table.pl-prop input.wide { width: 100%; }
     { k: 'cook', g: 'u', s: '調理', t: '自宅の台所での調理訓練' },
     { k: 'wash', g: 'u', s: '洗濯・掃除', t: '自宅での洗濯・掃除動作訓練' }
   ];
+  var OH_NO = '疾患別リハの単位：算定しない'; // 報告書とカルテ添付用に出す
   var OH_KINDS = ['', '脳血管疾患等', '廃用症候群', '運動器', '心大血管疾患', '呼吸器'];
   var OH_DAY = 3; // 院外で 1 日に算定できる単位数。超える分は、入院中の追加の枠（ohExtra）
   function ohExtra(kind) { return kind === '運動器' ? 3 : 6; }  // 回復期リハ病棟の患者（別表第九の三）
   function ohDayMax(kind) { return kind === '運動器' ? 6 : 9; } // 1 日全体の上限（同じ）
-  function newOh() { return { items: {}, from: '', to: '', kind: '', units: '' }; }
+  // bill：この訪問で単位を算定するか（'' 未選択・'yes'・'no'）。必ず人が選ぶ（初期値を入れない）。items などは 'yes' のときだけ入る
+  function newOh() { return { bill: '', items: {}, from: '', to: '', kind: '', units: '' }; }
   function newReport() {
     return { oh: newOh(), timeFrom: '', timeTo: '', discharge: '', staff: '', attend: {}, attendNote: '', purpose: REPORT_TPL.purpose,
       house: '', floors: '', liveFloor: '', elevator: '', household: '', summary: '', guidance: '', plan: '', notes: '',
@@ -1636,6 +1643,10 @@ table.pl-prop input.wide { width: 100%; }
     for (i = 0; i < c.photos.length; i++) { c.photos[i].ann = c.photos[i].ann || []; if (!c.photos[i].phase) c.photos[i].phase = '改修前'; }
     return c;
   }
+  function ohAny(O) {
+    for (var k in O.items) if (O.items.hasOwnProperty(k) && O.items[k]) return true;
+    return !!(trim(O.from) || trim(O.to) || O.kind || O.units);
+  }
   // 院外での訓練。形の合わないものは読み捨てる。別紙があった版（2026-12-31 の最初の形）のファイルは、訓練の行の時刻を引き継ぐ
   function ohNorm(o) {
     var d = newOh(), i, k, g;
@@ -1647,6 +1658,9 @@ table.pl-prop input.wide { width: 100%; }
     if (o.segs instanceof Array) for (i = 0; i < o.segs.length; i++) if (o.segs[i] && o.segs[i].k === 'reh') { g = o.segs[i]; break; }
     if (typeof g.from === 'string') d.from = g.from;
     if (typeof g.to === 'string') d.to = g.to;
+    if (o.bill === 'no') { d = newOh(); d.bill = 'no'; }
+    // この欄ができる前（ver1.7.0 まで）の訪問：訓練を入れてあれば「算定する」。何もなければ未選択のまま（算定しないのか、入れ忘れかは分からない）
+    else if (o.bill === 'yes' || ohAny(d)) d.bill = 'yes';
     return d;
   }
   function findPhoto(pid) {
@@ -2043,6 +2057,7 @@ table.pl-prop input.wide { width: 100%; }
       if (S.repFit === false) out.todo.push('報告書が A4 1枚に収まっていません');
       var oc = ohCalc(c);
       n = oc.msgs.length - (oc.need ? 1 : 0);
+      if (oc.ask) { if (R.summary) { out.label = '算定を選ぶ'; out.cls = 'todo'; } out.todo.push('「単位を算定する／しない」（必須）がまだです。「院外での訓練」で選びます'); }
       if (oc.need) { out.label = '✓が未入力'; out.cls = 'todo'; out.todo.push('院外での訓練の✓（必須）がまだです。単位を算定するときは、必ず✓を付けます'); }
       if (n) out.todo.push('院外での訓練に、確かめる所が' + n + '件あります');
       if (!out.todo.length) out.ok = '印刷できます';
@@ -5407,7 +5422,7 @@ table.pl-prop input.wide { width: 100%; }
     if (oh.on) {
       for (i = 0; i < OH_ITEMS.length; i++) if (c.report.oh.items[OH_ITEMS[i].k]) ohN.push(OH_ITEMS[i].s);
       h += '<h2>院外での訓練（疾患別リハビリテーション）</h2><p>' + esc((ohN.join('、') || '訓練の✓が未入力（必須）') + '。' + ohText(c, oh)) + '</p>';
-    }
+    } else h += '<h2>院外での訓練（疾患別リハビリテーション）</h2><p>' + (oh.ask ? '単位を算定する／しないが未選択（必須）' : OH_NO) + '</p>';
     h += '<h2>主な問題点と提案</h2>';
     if (ad.list.length === 0) h += '<p>採用された提案はありません。</p>';
     else {
@@ -5543,13 +5558,14 @@ table.pl-prop input.wide { width: 100%; }
   function ohCalc(c) {
     var O = c.report.oh, r = { on: false, n: 0, a: clockMin(O.from), b: clockMin(O.to), m: null, max: 0, msgs: [] }, i, u = +O.units, tf = trim(O.from), tt = trim(O.to);
     for (i = 0; i < OH_ITEMS.length; i++) if (O.items[OH_ITEMS[i].k]) r.n++;
-    r.on = !!(r.n || tf || tt || u || O.kind);
-    r.need = r.on && !r.n; // 時間・区分・単位数のどれかを入れた＝算定する。そのときは✓が必須
+    r.ask = !O.bill;          // 算定する／しないを、まだ選んでいない（必須）
+    r.on = O.bill === 'yes';
+    r.need = r.on && !r.n;    // 算定するときは、✓が必須
     r.badA = !!tf && r.a == null;
     r.badB = (!!tt && r.b == null) || (r.a != null && r.b != null && r.b <= r.a);
     if (r.a != null && r.b != null && r.b > r.a) { r.m = r.b - r.a; r.max = Math.floor(r.m / 20); }
     if (!r.on) return r;
-    if (r.need) r.msgs.push('【必須】行った訓練に✓がありません。✓を付けるまで、報告書とカルテ添付用は印刷・保存できません。算定しないときは、訓練の時間・区分・単位数を空にします。');
+    if (r.need) r.msgs.push('【必須】行った訓練に✓がありません。✓を付けるまで、報告書とカルテ添付用は印刷・保存できません。算定しないときは、上の「算定しない」を選びます。');
     if (!c.report.attend['本人']) r.msgs.push('「同席者」に「本人」が入っていません（本人が訓練に参加していないと算定できません）。');
     if (r.badA || r.badB) r.msgs.push('訓練の時刻が読めないか、終わりが始まりより前です。');
     else if (r.m == null) r.msgs.push('訓練の開始と終了の時刻がまだです。');
@@ -5559,12 +5575,15 @@ table.pl-prop input.wide { width: 100%; }
     if (u > OH_DAY && O.kind && u > OH_DAY + ohExtra(O.kind)) r.msgs.push('院外の上限を超えています（この区分は、追加の枠をすべて使っても' + (OH_DAY + ohExtra(O.kind)) + '単位まで）。');
     return r;
   }
-  // ✓がないまま算定の記録を出さない（2026-12-31。利用者の希望）。報告書とカルテ添付用の印刷・保存を止める。プレビューと書き出しは止めない
+  // 算定の有無を選ばないまま、または✓がないまま、算定の記録を出さない（2026-12-31。利用者の希望）。報告書とカルテ添付用の印刷・保存を止める。プレビューと書き出しは止めない
   function ohBlock(c, tab) {
     if (tab !== 'report' && !(tab === 'print' && S.report === 'chart')) return false;
-    if (!ohCalc(c).need) return false;
-    alert('院外での訓練の✓（必須）がまだです。\n\n単位を算定するときは、「報告書」の「院外での訓練」で、行った訓練に必ず✓を付けてください。✓を付けると、印刷・保存できます。\n\n算定しないときは、訓練の時間・区分・単位数を空にしてください。');
-    if (tab === 'report' && !PV.on && $('ohRule')) $('ohRule').scrollIntoView();
+    var r = ohCalc(c), el;
+    if (!r.need && !r.ask) return false;
+    if (r.ask) alert('「単位を算定する／しない」（必須）がまだ選ばれていません。\n\n「報告書」の「院外での訓練」で、この訪問で疾患別リハの単位を算定するか、しないかを選んでください。選ぶと、印刷・保存できます。');
+    else alert('院外での訓練の✓（必須）がまだです。\n\n単位を算定するときは、「報告書」の「院外での訓練」で、行った訓練に必ず✓を付けてください。✓を付けると、印刷・保存できます。\n\n算定しないときは、「算定しない」を選んでください。');
+    el = $(r.ask ? 'ohAsk' : 'ohRule');
+    if (tab === 'report' && !PV.on && el) el.scrollIntoView();
     return true;
   }
   function ohText(c, r) {
@@ -5574,7 +5593,7 @@ table.pl-prop input.wide { width: 100%; }
   // 報告書の1枚目の表（移動手段と家事を左右に並べる）
   function ohTable(c) {
     var r = ohCalc(c), O = c.report.oh, L = [[], []], h, i, k, it;
-    if (!r.on) return '';
+    if (!r.on) return '<table class="r vr-oh"><tr><th style="width:12%;">院外での訓練</th><td>' + (r.ask ? '<span class="rq ng">単位を算定する／しないが未選択（必須）</span>' : OH_NO) + '</td></tr></table>';
     for (i = 0; i < OH_ITEMS.length; i++) L[OH_ITEMS[i].g === 'a' ? 0 : 1].push(OH_ITEMS[i]);
     h = '<table class="r vr-oh"><colgroup><col style="width:12%;"><col style="width:3%;"><col style="width:46%;"><col style="width:7%;"><col style="width:3%;"><col style="width:29%;"></colgroup><tr><th>院外での訓練</th><td colspan="5">疾患別リハ：' + esc(ohText(c, r)) + (r.need ? '　<span class="rq ng">訓練の✓が未入力（必須）</span>' : '　<span class="rq">※単位を算定するときは必ず✓</span>') + '</td></tr>';
     for (i = 0; i < L[0].length; i++) {
@@ -5592,11 +5611,17 @@ table.pl-prop input.wide { width: 100%; }
     return '<input type="text" inputmode="numeric" class="tm" id="oh-' + k + '" data-scope="oh" data-k="' + k + '" placeholder="' + (k === 'from' ? '10:50' : '11:30') + '" value="' + esc(v) + '" aria-label="' + (k === 'from' ? '開始' : '終了') + '">' +
       (now ? '<button type="button" class="btn mini" data-act="ohNow" data-k="' + k + '">いま</button>' : '');
   }
-  // 入力欄（「報告書の項目」の中）
+  // 入力欄（「報告書の項目」の中）。「算定する」を選んだときだけ、訓練の欄を出す
   function ohForm(c) {
+    var O = c.report.oh, V = [['yes', '算定する'], ['no', '算定しない']], h, i;
+    h = '<div class="subh">院外での訓練（疾患別リハの単位）</div><div class="oh-ask" id="ohAsk"><span class="oh-rq">必須</span><b>この訪問で、疾患別リハの単位を算定しますか</b><br>';
+    for (i = 0; i < 2; i++) h += '<label class="oh-b"><input type="radio" name="ohBill" data-scope="ohBill" value="' + V[i][0] + '"' + (O.bill === V[i][0] ? ' checked' : '') + '>' + V[i][1] + '</label>';
+    return h + '</div><div id="ohMore"' + (O.bill === 'yes' ? '' : ' style="display:none;"') + '>' + ohFields(c) + '</div>';
+  }
+  function ohFields(c) {
     var O = c.report.oh, h, g, i, u = [''], now = c.visitDate === fmtD(new Date());
     for (i = 1; i <= 9; i++) u.push(String(i));
-    h = '<div class="subh">院外での訓練（疾患別リハを算定するときだけ）</div><div class="oh-rule" id="ohRule"><span class="oh-rq">必須</span><b>単位を算定するときは、行った訓練に必ず✓を付けてください。</b>✓がないと、報告書を印刷・保存できません。していない訓練には付けません。</div><div id="ohItems">';
+    h = '<div class="oh-rule" id="ohRule"><span class="oh-rq">必須</span><b>単位を算定するときは、行った訓練に必ず✓を付けてください。</b>✓がないと、報告書を印刷・保存できません。していない訓練には付けません。</div><div id="ohItems">';
     for (g = 0; g < OH_GROUPS.length; g++) {
       h += '<div class="oh-g">' + esc(OH_GROUPS[g][1].slice(2)) + '</div>';
       for (i = 0; i < OH_ITEMS.length; i++) if (OH_ITEMS[i].g === OH_GROUPS[g][0])
@@ -5615,11 +5640,27 @@ table.pl-prop input.wide { width: 100%; }
     r = ohCalc(c); O = c.report.oh;
     $('ohM').innerHTML = r.m == null ? '' : r.m + '分';
     setCls($('ohItems'), 'need', r.need);
+    setCls($('ohAsk'), 'need', r.ask);
     setCls($('oh-from'), 'bad', r.badA); setCls($('oh-to'), 'bad', r.badB);
     $('ohHint').innerHTML = esc('20分で1単位' + (r.m == null ? '' : '（' + r.max + '単位まで）') + '。院外は1日' + OH_DAY + '単位まで' +
       (O.kind ? '。超える分は、入院中に合計' + ohExtra(O.kind) + '単位まで（回復期リハ病棟の場合）' : ''));
     for (i = 0; i < r.msgs.length; i++) h += '<div>・' + esc(r.msgs[i]) + '</div>';
     $('ohMsg').className = h ? 'oh-msg' : ''; $('ohMsg').innerHTML = h;
+  }
+  // 算定する／しないを選んだとき。「しない」にすると、入れてある訓練の記録は消す（見えない所に残さない）
+  function ohBill(v) {
+    var R = S.cur.report, rs = document.getElementsByName('ohBill'), i;
+    if (v === 'no' && ohAny(R.oh)) {
+      if (!confirm('「算定しない」にすると、入れてある訓練の✓・時間・区分・単位数が消えます。よろしいですか？')) {
+        for (i = 0; i < rs.length; i++) rs[i].checked = rs[i].value === R.oh.bill;
+        return false;
+      }
+      R.oh = newOh();
+    }
+    R.oh.bill = v;
+    $('ohMore').innerHTML = ohFields(S.cur);
+    $('ohMore').style.display = v === 'yes' ? 'block' : 'none';
+    return true;
   }
   function ohNow(k) {
     var O = S.cur.report.oh, d = new Date();
@@ -5771,6 +5812,7 @@ table.pl-prop input.wide { width: 100%; }
     else if (sc === 'repPh') { if (t.checked) delete R.exclude[k]; else R.exclude[k] = true; setCls(parentCls(t, 'rp-ph'), 'off', !t.checked); }
     else if (sc === 'repPer') { if (!t.checked) return; R.perPage = +t.value; }
     else if (sc === 'repPlan') R[k] = !!t.checked;
+    else if (sc === 'ohBill') { if (!t.checked || !ohBill(t.value)) return; }
     else if (sc === 'ohIt') { if (t.checked) R.oh.items[k] = true; else delete R.oh.items[k]; }
     else if (sc === 'oh') {
       var cm = k === 'from' || k === 'to' ? clockMin(t.value) : null;
@@ -5904,7 +5946,7 @@ table.pl-prop input.wide { width: 100%; }
       hOl(['候補ごとに「根拠」を読みます。', '「採用」か「不採用」を選び、優先度（高・中・低）を直します。', '一覧にない提案は、下の「評価者による提案の追加」で「追加する」を押して足します。']) +
       hP('書類には「採用」と、自分で足した提案だけが載ります。「未確認」のままの候補は載りません。') });
     ch.push({ k: 'report', t: '報告書を作る・印刷する・保存する', go: 'report', h:
-      hOl(['訪問の時間・退院予定日・同行した職員・同席者（続柄や職種だけ）を入れます。', '訪問の目的・住宅の種類・階数・同居の状況を入れます。', '「総合所見」は「入力と判定から下書きを作る」を押すと下書きが入ります。直して使います。', '説明・指導の内容、今後の予定、特記事項を入れます。', '添付する間取り図と写真を選びます。']) +
+      hOl(['訪問の時間・退院予定日・同行した職員・同席者（続柄や職種だけ）を入れます。', '「院外での訓練」で、疾患別リハの単位を「算定する」か「算定しない」を選びます（必須）。', '訪問の目的・住宅の種類・階数・同居の状況を入れます。', '「総合所見」は「入力と判定から下書きを作る」を押すと下書きが入ります。直して使います。', '説明・指導の内容、今後の予定、特記事項を入れます。', '添付する間取り図と写真を選びます。']) +
       hP('画面の下に「A4 1枚に収まっています」と出ていれば、報告書は 1 枚に入ります。') +
       hH('プレビューで確かめる') + hOl(['「プレビューを見る」を押すと、できあがりが A4 の形で 1 ページずつ出ます（数秒かかります）。', '「拡大」「縮小」で字の大きさを変え、指（マウス）で動かして読みます。', 'よければ、下の「印刷する」か「PDF で保存する」を押します。直すときは「閉じる」で戻ります。']) +
       hP('「印刷・保存」のボタンは、間取り（図の下）・報告書・ほかの書類で同じです。プレビューを見ずに、すぐ印刷・保存することもできます。') +
@@ -5918,9 +5960,9 @@ table.pl-prop input.wide { width: 100%; }
     var ohT = [], ohI;
     for (ohI = 0; ohI < OH_ITEMS.length; ohI++) ohT.push(OH_ITEMS[ohI].t);
     ch.push({ k: 'oh', t: '自宅や外で訓練をしたとき（単位の算定）', go: 'report', h:
-      hP('家屋調査のときに、本人に疾患別リハビリテーションの訓練もして、単位を算定する場合に使います。算定しないときは、空けておきます（報告書に何も出ません）。') +
-      hOl(['「報告書」の「院外での訓練」で、実際に行った訓練に✓を付けます。単位を算定するときは必須です。', '訓練の開始と終了の時刻を入れます。移動・家屋調査・指導の時間は入れません。訪問日は「いま」で今の時刻が入ります。', '疾患別リハの区分と、実施した単位数を選びます。', '報告書の1枚目に、✓の表が出ます。カルテ添付用にも1行入ります。']) +
-      hP('訓練の時間・区分・単位数のどれかを入れたのに✓がないときは、報告書とカルテ添付用を印刷・保存できません。行った訓練が一覧にないときは、していない訓練に✓を付けず、算定できるかを医事課に確かめます。') +
+      hP('家屋調査のときに、本人に疾患別リハビリテーションの訓練もして、単位を算定する場合に使います。算定するか、しないかは、どの訪問でも必ず選びます。選ばないと、報告書とカルテ添付用を印刷・保存できません。') +
+      hOl(['「報告書」の「院外での訓練」で、「算定する」か「算定しない」を選びます。「算定しない」なら、ここで終わりです（報告書に「算定しない」と出ます）。', '「算定する」なら、実際に行った訓練に✓を付けます。単位を算定するときは必須です。', '訓練の開始と終了の時刻を入れます。移動・家屋調査・指導の時間は入れません。訪問日は「いま」で今の時刻が入ります。', '疾患別リハの区分と、実施した単位数を選びます。', '報告書の1枚目に、✓の表が出ます。カルテ添付用にも1行入ります。']) +
+      hP('「算定する」を選んだのに✓がないときは、報告書とカルテ添付用を印刷・保存できません。行った訓練が一覧にないときは、していない訓練に✓を付けず、算定できるかを医事課に確かめます。') +
       hTable(['したこと', '扱い'], [[ohT.join('、'), '要件を満たせば算定できる'], ['玄関の段差昇降、坂道・不整地の歩行、トイレ・入浴の動作の訓練', '通知に例がない。医事課に確かめる'], ['病院と自宅の移動、寸法の測定・写真撮影、手すりや改修の相談、家族への指導だけ、筋力・歩行の耐久性だけの訓練、本人がいない家屋調査', '算定できない']]) +
       hTable(['上限（令和8年6月から）', '単位数'], [['院外の1日', OH_DAY + '単位まで'], ['それを超える分（入院中の合計）', '運動器は' + ohExtra('運動器') + '単位まで。ほかの区分は' + ohExtra('') + '単位まで'], ['1日全体（院内を含む）', '運動器は' + ohDayMax('運動器') + '単位まで。ほかの区分は' + ohDayMax('') + '単位まで']]) +
       hP('回復期リハビリテーション病棟の患者の場合です。退院前訪問指導料とは、指導と別の時間に訓練をすれば、両方を算定できます。') +
@@ -6134,7 +6176,7 @@ table.pl-prop input.wide { width: 100%; }
         R.guidance = '玄関の昇降は手すりを使い、家族の見守りのもとで行うよう説明した。夜間のトイレは足元灯をつけて移動するよう説明した。浴槽のまたぎの介助方法を、長女に実際に行ってもらい確認した。';
         R.plan = 'ケアマネジャーと住宅改修（玄関の手すり・式台、浴室の手すり、屋外の段差の解消）を協議し、工事の前に申請する。シャワーチェアと浴槽用手すりは退院前に購入する。退院前にもう一度、浴室での動作を確認する。';
         R.notes = '架空のデモデータです。';
-        R.oh = { items: { road: true, shop: true }, from: '10:50', to: '11:30', kind: '脳血管疾患等', units: '2' }; // 院外での訓練の見本（架空）
+        R.oh = { bill: 'yes', items: { road: true, shop: true }, from: '10:50', to: '11:30', kind: '脳血管疾患等', units: '2' }; // 院外での訓練の見本（架空）
         c.plan.items = plDemo(); // 間取りの見本（架空）
         store.putCase(c, function () {
           var ids = []; for (var k in photos) if (photos.hasOwnProperty(k)) ids.push(k);
