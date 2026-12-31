@@ -1,5 +1,6 @@
 'use strict';
-var CACHE_NAME = 'kaoku-hyoka-pwa-b14251394f7f';
+var APP_VER = '1.6.0';
+var CACHE_NAME = 'kaoku-hyoka-pwa-dd5cb3ed20a7';
 var ASSETS = [
   './',
   './index.html',
@@ -32,6 +33,11 @@ self.addEventListener('activate', function (ev) {
       return self.clients.claim();
     })
   );
+});
+
+// 開いている画面（前の版）から、この版の番号を聞かれたら答える
+self.addEventListener('message', function (ev) {
+  if (ev.data === 'kaoku-ver' && ev.ports && ev.ports[0]) ev.ports[0].postMessage(APP_VER);
 });
 
 self.addEventListener('fetch', function (ev) {

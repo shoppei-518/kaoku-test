@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="家屋評価">
 <meta name="theme-color" content="#24505c">
-<title>家屋評価・退院前訪問シート（v0.4）</title>
+<title>家屋評価・退院前訪問シート</title>
 <style>
 @page { size: A4 portrait; margin: 12mm; }
 html, body { margin: 0; padding: 0; }
@@ -26,7 +26,7 @@ input[type=text]:focus, select:focus, textarea:focus { outline: none; border-col
 input[type=checkbox], input[type=radio] { width: 17px; height: 17px; vertical-align: middle; cursor: pointer; }
 #top { background: #24505c; color: #fff; padding: 9px 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 #top .ttl { font-size: 17px; font-weight: bold; letter-spacing: 0.02em; }
-#top .ver { font-size: 11px; color: #cfe0e3; margin-left: 6px; }
+#top .ver { display: inline-block; font-size: 12px; color: #cfe0e3; margin-left: 7px; white-space: nowrap; }
 #top .case { font-size: 13px; margin-top: 3px; color: #e6f0f1; }
 #saveState { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #366571; vertical-align: middle; }
 #saveState .sdot { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: #4ade80; margin-right: 5px; vertical-align: 1px; }
@@ -429,7 +429,6 @@ table.pl-prop input.wide { width: 100%; }
 }
 @media (max-width: 600px) {
   #top { padding: 8px 10px; }
-  #top .ver { display: none; }
   #tabs button { font-size: 12px; }
   #tabs .sn { width: 24px; height: 24px; line-height: 24px; font-size: 13px; }
   #tabs .sl { font-size: 11px; }
@@ -522,7 +521,21 @@ table.pl-prop input.wide { width: 100%; }
 (function () {
   'use strict';
 
-  var APP_VER = '開発版 v0.4（2026-11-15）';
+  /* 版の番号と、変わったこと（2026-12-31。SPEC 4.1）。新しいものを上に足す。いちばん上が今の版。
+     公開する（配る）たびに必ず番号を上げる：機能を足したら 2 つ目（1.6.0 → 1.7.0）、直しだけなら 3 つ目（1.6.0 → 1.6.1）。
+     package.json の version も同じにする。sw.js の番号は build:pwa がここから入れる */
+  var APP_LOG = [
+    ['1.6.0', '2026-12-31', '版の番号を画面に出す。更新の知らせがすぐ消える不具合を直す'],
+    ['1.5.1', '2026-12-31', '院外での訓練を、別紙から報告書の1枚目の✓の表に変える'],
+    ['1.5.0', '2026-12-31', '報告書に、院外での訓練の記録（別紙）を足す'],
+    ['1.4.0', '2026-12-27', '印刷と保存のボタンを分け、プレビューを足す'],
+    ['1.3.1', '2026-12-22', '間取りの消し方を見つけやすくする'],
+    ['1.3.0', '2026-12-22', '間取りに「家のひな形」を足す'],
+    ['1.2.0', '2026-12-20', 'アプリの中の「使い方」を足す。写真の書き込みを、あとから動かせるようにする'],
+    ['1.1.0', '2026-12-20', '間取りを作りやすくする（縮小・部屋のひな形・複製・やり直す・下絵）'],
+    ['1.0.0', '2026-12-19', 'スマホで試せる最初の版（ホーム画面に追加、PDF で保存）']
+  ];
+  var APP_VER = APP_LOG[0][0];
 
   /* ==========================================================
      制度の表（介護保険の区分・候補の文言・本人向けの説明文）
@@ -5905,7 +5918,7 @@ table.pl-prop input.wide { width: 100%; }
     a = [['一覧で「削除」を押す', 'その訪問'], ['「設定」の「この端末の訪問データをすべて削除する」を押す', 'この端末の訪問すべて'], ['ブラウザの履歴やサイトのデータを消す', '消えることがあります'], ['開くアドレスが変わる', '前の訪問が見えなくなります（別のアプリの扱いになります）']];
     if (IS_PWA || IS_IOS || IS_ANDROID) a.unshift(['ホーム画面のアイコンを削除する', 'iPhone・iPad：そのアプリの訪問がすべて消えます。Android：消えることがあります']);
     ch.push({ k: 'update', t: IS_PWA ? '新しい版にする・データが消えるとき' : 'データが消えるとき', go: '', h:
-      (IS_PWA ? hH('新しい版にする') + hOl(['アプリを開くと、上の帯に「新しい版があります（ここを押すと更新）」と出ます。', 'そこを押すと読み込み直され、新しい版になります。']) +
+      (IS_PWA ? hH('新しい版にする') + hOl(['アプリを開くと、上の帯に「新しい版があります」と、その番号が出ます。', 'そこを押すと読み込み直され、新しい版になります。', '題名の横の番号（いまは ver' + APP_VER + '）が変わったことを確かめます。']) +
         hP('出ないときは、電波のある所でアプリを一度閉じて開き直します。新しい版にしても、入力・写真・間取りは残ります。更新のために、アイコンを消して入れ直す必要はありません。') + hH('データが消えるとき') : '') +
       hTable(['すること', '消えるもの'], a) +
       hP('消えた訪問は、書き出したファイルがあれば「ファイルを読み込む」で戻せます。訪問のあとと新しい版にする前には、「書き出す」で残しておきます。') });
@@ -5915,8 +5928,14 @@ table.pl-prop input.wide { width: 100%; }
       ['「保存・送る」で共有の画面が開かない（iPhone・iPad）', 'もう一度「保存・送る」を押します。'],
       ['間取りで「大きさ」の欄が見つからない', '道具の「部屋」を押したときだけ出ます。3D の画面では出ません。'],
       ['報告書が A4 1 枚に収まらない', '所見や説明の文を短くします。画面の下に収まり具合が出ます。']];
-    if (IS_PWA) a.splice(4, 0, ['「新しい版があります」が出ない', '電波のある所で、アプリを閉じて開き直します。']);
+    if (IS_PWA) a.splice(4, 0, ['「新しい版があります」が出ない', '題名の横の番号が、もう新しくなっていないかを見ます。まだなら、電波のある所で、アプリを閉じて開き直します。']);
     ch.push({ k: 'trouble', t: '困ったとき', go: '', h: hTable(['困ったこと', 'どうするか'], a) });
+    a = [];
+    for (var vi = 0; vi < APP_LOG.length; vi++) a.push(['ver' + APP_LOG[vi][0] + '（' + APP_LOG[vi][1].replace(/-/g, '/') + '）', APP_LOG[vi][2]]);
+    ch.push({ k: 'ver', t: '版の番号と、変わったこと', go: '', h:
+      hP('いま使っているのは ver' + APP_VER + ' です。番号は、いつも画面のいちばん上（題名の横）に出ています。ほかの端末と同じ版か、更新できたかを確かめるときに見ます。') +
+      hTable(['版', '変わったこと'], a) +
+      hP('機能が増えたときは真ん中の数字、直しだけのときは最後の数字が上がります。') });
     return ch;
   }
   function helpTabName(t) {
@@ -5965,7 +5984,7 @@ table.pl-prop input.wide { width: 100%; }
       esc(SYS.text.ruleBasis) + '軽度者として扱う要介護度：' + esc(lightNames) + '。制度を確認した日：' + esc(SYS.checked) + '。</p></div>';
     h += '<div class="card"><h3>この端末のデータ</h3><p class="note">保存方法：' + (S.dbOk ? '端末内（IndexedDB）に自動保存' : '自動保存できません（メモリのみ）') + '</p>' +
       (IS_IOS || IS_PWA ? '<p class="note" id="openMode">開き方：' + (isStandalone() ? 'ホーム画面のアプリ' : 'ブラウザ（Safari など）の中') + (IS_PWA ? '（ホーム画面に追加できる版）' : '') + '</p>' : '') +
-      '<button type="button" class="btn warn" data-act="wipe">この端末の訪問データをすべて削除する</button><p class="note">' + esc(APP_VER) + '</p></div>';
+      '<button type="button" class="btn warn" data-act="wipe">この端末の訪問データをすべて削除する</button><p class="note" id="setVer">開発版　ver' + esc(APP_VER + '（' + APP_LOG[0][1] + '）') + '。変わったことは「使い方」の「版の番号と、変わったこと」にあります。</p></div>';
     $('tab-settings').innerHTML = h;
   }
   function onSettingsInput(ev) {
@@ -6317,11 +6336,19 @@ table.pl-prop input.wide { width: 100%; }
       else if (S.dirty && S.dbOk) saveNow();
     });
   }
+  // 版が変わって最初に開いたときに、番号と変わったことを 1 回だけ知らせる（はじめて使う端末では出さない）
+  function sayUpdated() {
+    var v = lsGet('kaoku_ver');
+    if (v === APP_VER) return;
+    if (v || lsGet('kaoku_tab')) showBanner('info', 'ver' + APP_VER + ' になりました。変わったこと：' + APP_LOG[0][2] + '。');
+    lsSet('kaoku_ver', APP_VER);
+  }
   function init() {
     var nj = $('noJsWarn');
     if (nj && nj.parentNode) nj.parentNode.removeChild(nj);
-    $('ver').innerHTML = esc(APP_VER);
+    $('ver').innerHTML = esc('ver' + APP_VER);
     bindEvents();
+    sayUpdated(); // このあとの注意（自動保存できない、など）があれば、そちらを優先して置き換わる
     openDb(function (db) {
       S.db = db; S.dbOk = !!db;
       var camRaw = lsGet('kaoku_cam'), cam = null;
@@ -6377,7 +6404,7 @@ table.pl-prop input.wide { width: 100%; }
     PE: PE, plWalls: plWalls, plItems: plItems, HOWTO: HOWTO, howFig: howFig, todoOf: todoOf, RANGE: RANGE, rangeMsg: rangeMsg,
     normalizeCase: normalizeCase, railsText: railsText, cxList: cxList, printTitle: printTitle, buildPdf: buildPdf,
     STEPS: STEPS, PL_ZOOMS: PL_ZOOMS, plTplOpts: plTplOpts, helpChapters: helpChapters, PL_HOUSE_TPLS: PL_HOUSE_TPLS, ROOM_NAMES: ROOM_NAMES,
-    OH_ITEMS: OH_ITEMS, ohCalc: ohCalc, clockMin: clockMin };
+    OH_ITEMS: OH_ITEMS, ohCalc: ohCalc, clockMin: clockMin, APP_LOG: APP_LOG };
 
   init();
 })();
@@ -6400,28 +6427,43 @@ table.pl-prop input.wide { width: 100%; }
     if (bg) el.style.background = bg;
     el.textContent = txt;
   }
+  // 新しい版を見つけたら、読み込み直すまで「新しい版があります」を出したままにする（sw.js はすぐ activated になるので、
+  // 以前はその知らせで上書きされて一瞬で消えていた。2026-12-31）
+  var newer = false, seen = null;
+  // 開いた時点で、もう前の版が入っていたか。はじめて開いたときも、入れ終わるころには controller が付くことがあるので、
+  // あとで調べると「新しい版があります」と間違えて出る（WebKit で起きた）
+  var hadOld = !!navigator.serviceWorker.controller;
+  function setReady() { if (!newer) setPwaState('オフライン起動可（PWA）'); }
+  function setNewer(ver) {
+    newer = true;
+    setPwaState('新しい版があります' + (ver ? '：ver' + ver : '') + '（ここを押すと更新）', '#92400e');
+    // ホーム画面のアプリには再読み込みのボタンがないため、この表示を押すと読み込み直す
+    var el = document.getElementById('pwaState');
+    if (el) { el.style.cursor = 'pointer'; el.onclick = function () { location.reload(); }; }
+  }
+  // 新しい sw.js に版の番号を聞く（答えがなければ、番号なしのまま）
+  function askVer(w) {
+    try {
+      var mc = new MessageChannel();
+      mc.port1.onmessage = function (e) { if (/^[0-9.]+$/.test(String(e.data))) setNewer(e.data); };
+      w.postMessage('kaoku-ver', [mc.port2]);
+    } catch (e) {}
+  }
   navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
-    if (navigator.serviceWorker.controller) setPwaState('オフライン起動可（PWA）');
+    if (hadOld) setReady();
     else setPwaState('オフライン準備中…');
-    navigator.serviceWorker.ready.then(function () {
-      if (!document.getElementById('pwaState') || document.getElementById('pwaState').textContent.indexOf('更新') < 0) {
-        setPwaState('オフライン起動可（PWA）');
-      }
-    });
-    reg.addEventListener('updatefound', function () {
+    navigator.serviceWorker.ready.then(setReady);
+    function watch() {
       var nw = reg.installing;
-      if (!nw) return;
+      if (!nw || nw === seen) return;
+      seen = nw;
       nw.addEventListener('statechange', function () {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          // ホーム画面のアプリには再読み込みのボタンがないため、この表示を押すと読み込み直す
-          setPwaState('新しい版があります（ここを押すと更新）', '#92400e');
-          var el = document.getElementById('pwaState');
-          if (el) { el.style.cursor = 'pointer'; el.onclick = function () { location.reload(); }; }
-        } else if (nw.state === 'activated') {
-          setPwaState('オフライン起動可（PWA）');
-        }
+        if (hadOld && !newer && (nw.state === 'installed' || nw.state === 'activated')) { setNewer(''); askVer(nw); }
+        else if (nw.state === 'activated') setReady();
       });
-    });
+    }
+    reg.addEventListener('updatefound', watch);
+    watch(); // もう入れ替えが始まっているとき
   })['catch'](function () {});
 })();
 </script>
