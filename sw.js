@@ -1,6 +1,6 @@
 'use strict';
-var APP_VER = '1.6.0';
-var CACHE_NAME = 'kaoku-hyoka-pwa-dd5cb3ed20a7';
+var APP_VER = '1.7.0';
+var CACHE_NAME = 'kaoku-hyoka-pwa-92fb45bb6d96';
 var ASSETS = [
   './',
   './index.html',
